@@ -1,3 +1,5 @@
 ultralytics
 huggingface_hub
 dill
+onnxruntime
+# onnxruntime: GeoDeep road segmenter inference (road_geodeep.py)
