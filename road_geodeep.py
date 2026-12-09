@@ -1,16 +1,13 @@
-"""Clone experiment: road extraction with the GeoDeep ONNX segmenter.
+"""Roads-only extraction with the GeoDeep ONNX road segmenter.
 
 Usage:
-    python road_geodeep.py <satellite_image> [output_dir=geodeep] [--scale 1.0]
+    python road_geodeep.py <satellite_image> [output_dir]
 
-Model: UAV4GEO GeoDeep 'roads' — semantic segmentation trained on Google Earth
-satellite imagery, binary road/not-road, 512x512 tiles, 15% tile overlap,
-threshold 0.5, ~21 cm/px training resolution. --scale 2 upscales the image 2x
-before inference (use when roads appear too narrow for the model), plus the
-validated mask cleanup chain (shape filter, color gate, opening/closing, hole
-fill, prune).
-Outputs the same pair as road_paint.py: <stem>_roadmask.png, <stem>_roads_only.png.
-The main pipeline is untouched.
+Segments roads with the UAV4GEO GeoDeep segmenter (ONNX, trained on Google
+Earth imagery) over overlapping 512px tiles, upscaling the image 2x first to
+match the model's ~21 cm/px training resolution, then runs the cleanup chain.
+Outputs <stem>_roads_only.png (original pixels where road, black elsewhere)
+and <stem>_roadmask.png (binary mask, white = road).
 """
 import argparse
 import sys
@@ -38,46 +35,9 @@ HOLE_MAX_PX = 2500  # fill enclosed black islands smaller than this
 MIN_COMPONENT_PX = 150  # drop isolated mask components smaller than this
 
 
-def filter_road_blobs(mask):
-    """Drop mask components that are compact AND solid (not road-shaped)."""
-    num, labels, stats, _ = cv2.connectedComponentsWithStats((mask > 0).astype("uint8"), connectivity=8)
-    clean = np.zeros_like(mask)
-    dropped = 0
-    for i in range(1, num):
-        x, y, w, h, area = stats[i]
-        elong = max(w, h) / max(1, min(w, h))
-        fill = area / float(w * h)
-        if elong >= MIN_ELONG or fill <= MAX_FILL:
-            clean[labels == i] = 255
-        else:
-            dropped += 1
-    return clean, dropped
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Roads-only image via the GeoDeep satellite road segmenter.")
-    parser.add_argument("image", help="satellite image to process")
-    parser.add_argument("output_dir", nargs="?", default="geodeep", help="directory for outputs (default: geodeep)")
-    parser.add_argument("--scale", type=float, default=1.0, help="upscale image before inference (try 2.0 if roads are missed)")
-    args = parser.parse_args()
-
-    image_path = Path(args.image)
-    if not image_path.exists():
-        sys.exit(f"error: no such image: {image_path}")
-    img = cv2.imread(str(image_path))
-    if img is None:
-        sys.exit(f"error: could not read image: {image_path}")
-    h0, w0 = img.shape[:2]
-
-    if args.scale != 1.0:
-        img_s = cv2.resize(img, None, fx=args.scale, fy=args.scale, interpolation=cv2.INTER_CUBIC)
-    else:
-        img_s = img
+def segment(sess, img_s):
+    """Tile img_s through the segmenter; return the 0/255 road mask at img_s size."""
     h, w = img_s.shape[:2]
-
-    weights = hf_hub_download(repo_id=MODEL_REPO, filename=MODEL_FILE, repo_type="dataset")
-    sess = ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
-
     canvas = cv2.copyMakeBorder(img_s, PAD, PAD, PAD, PAD, cv2.BORDER_REFLECT)
     ch, cw = canvas.shape[:2]
     prob = np.zeros((ch, cw), dtype=np.float32)
@@ -96,19 +56,32 @@ def main() -> None:
 
     prob = prob / np.maximum(count, 1.0)
     road_prob = prob[PAD : PAD + h, PAD : PAD + w]
-    mask_full = ((road_prob >= THRESH) * 255).astype(np.uint8)
-    # Cleanup chain (from road_paint.py), run at img_s size so the color gate
-    # matches pixel indices; mask is resized back to original size afterwards.
-    if args.scale != 1.0:
-        road = cv2.resize(mask_full, (w, h), interpolation=cv2.INTER_NEAREST)
-    else:
-        road = mask_full
+    return ((road_prob >= THRESH) * 255).astype(np.uint8)
 
+
+def filter_road_blobs(mask):
+    """Drop mask components that are compact AND solid (not road-shaped)."""
+    num, labels, stats, _ = cv2.connectedComponentsWithStats((mask > 0).astype("uint8"), connectivity=8)
+    clean = np.zeros_like(mask)
+    dropped = 0
+    for i in range(1, num):
+        x, y, w, h, area = stats[i]
+        elong = max(w, h) / max(1, min(w, h))
+        fill = area / float(w * h)
+        if elong >= MIN_ELONG or fill <= MAX_FILL:
+            clean[labels == i] = 255
+        else:
+            dropped += 1
+    return clean, dropped
+
+
+def clean_mask(road, bgr):
+    """Run the cleanup chain on a 0/255 mask at bgr's size; return (mask, stats)."""
     road, blobs_dropped = filter_road_blobs(road)
 
     # Color gate: roads are asphalt-like; remove vegetation-colored or strongly
     # saturated pixels (green park, colored rooftops, dirt) from the mask.
-    hsv = cv2.cvtColor(img_s, cv2.COLOR_BGR2HSV)
+    hsv = cv2.cvtColor(bgr, cv2.COLOR_BGR2HSV)
     Hc, Sc = hsv[..., 0], hsv[..., 1]
     junk_color = (((Hc >= VEG_H_MIN) & (Hc <= VEG_H_MAX)) & (Sc >= VEG_S_MIN)) | (Sc >= NOISE_S_MAX)
     color_gated = int(((road > 0) & junk_color).sum())
@@ -140,6 +113,36 @@ def main() -> None:
             road[labels_road == i] = 0
             pruned += 1
 
+    stats = {"blobs_dropped": blobs_dropped, "color_gated": color_gated, "holes_filled": holes_filled, "pruned": pruned}
+    return road, stats
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Roads-only image via the GeoDeep satellite road segmenter.")
+    parser.add_argument("image", help="satellite image to process")
+    parser.add_argument("output_dir", nargs="?", default="output", help="directory for outputs (default: output)")
+    parser.add_argument("--scale", type=float, default=2.0, help="upscale image before inference (default: 2.0, the validated setting)")
+    args = parser.parse_args()
+
+    image_path = Path(args.image)
+    if not image_path.exists():
+        sys.exit(f"error: no such image: {image_path}")
+    img = cv2.imread(str(image_path))
+    if img is None:
+        sys.exit(f"error: could not read image: {image_path}")
+    h0, w0 = img.shape[:2]
+
+    if args.scale != 1.0:
+        img_s = cv2.resize(img, None, fx=args.scale, fy=args.scale, interpolation=cv2.INTER_CUBIC)
+    else:
+        img_s = img
+
+    weights = hf_hub_download(repo_id=MODEL_REPO, filename=MODEL_FILE, repo_type="dataset")
+    sess = ort.InferenceSession(weights, providers=["CPUExecutionProvider"])
+
+    road = segment(sess, img_s)
+    road, stats = clean_mask(road, img_s)
+
     if args.scale != 1.0:
         mask = cv2.resize(road, (w0, h0), interpolation=cv2.INTER_NEAREST)
     else:
@@ -159,7 +162,7 @@ def main() -> None:
     cv2.imwrite(str(only_path), roads_only)
     print(mask_path)
     print(only_path)
-    print(f"road coverage: {100 * road_px / (h0 * w0):.1f}% of image ({road_px} px, scale={args.scale}, blobs_dropped={blobs_dropped}, color_gated={color_gated}, holes_filled={holes_filled}, pruned={pruned})")
+    print(f"road coverage: {100 * road_px / (h0 * w0):.1f}% of image ({road_px} px, scale={args.scale}, blobs_dropped={stats['blobs_dropped']}, color_gated={stats['color_gated']}, holes_filled={stats['holes_filled']}, pruned={stats['pruned']})")
 
 
 if __name__ == "__main__":

@@ -1,5 +1,4 @@
-ultralytics
-huggingface_hub
-dill
+opencv-python
+numpy
 onnxruntime
-# onnxruntime: GeoDeep road segmenter inference (road_geodeep.py)
+huggingface_hub

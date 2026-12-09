@@ -9,7 +9,7 @@
 | 04_paint_overlay_experiment.jpg | EXPERIMENT (parked) - light-based paint detector: roads red, detected road paint cyan. No training involved. |
 | 05_paint_scoremap_experiment.jpg | EXPERIMENT (parked) - per-tile paint-remaining scores on road-dense tiles (green>=70, orange>=30, magenta<30). |
 | 06_training_kernel_demo.jpg | TRAINING ILLUSTRATION - random 256x256 training window anchored on a road pixel (left, green box) and the exact crop the model receives (right). |
-| 07_yolo_chips_sample.jpg | PIPELINE v1 - sample 256x256 road chip from road_chip.py (full set: 45 chips in chips/). |
+| 07_yolo_chips_sample.jpg | PIPELINE v1 - sample 256x256 road chip from road_chip.py (the legacy chips pipeline is preserved in git history). |
 | 08_yolo_chips_overlay.jpg | PIPELINE v1 - chip selection map: green boxes = tiles kept as chips. |
 
-Regenerate the final output: python road_geodeep.py <satellite_image> <output_dir> --scale 2
+Regenerate the final output: python road_geodeep.py <satellite_image> [output_dir]
