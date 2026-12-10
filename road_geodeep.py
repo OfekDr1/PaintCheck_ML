@@ -4,8 +4,9 @@ Usage:
     python road_geodeep.py <satellite_image> [output_dir]
 
 Segments roads with the UAV4GEO GeoDeep segmenter (ONNX, trained on Google
-Earth imagery) over overlapping 512px tiles, upscaling the image 2x first to
-match the model's ~21 cm/px training resolution, then runs the cleanup chain.
+Earth imagery) over overlapping 512px tiles, upscaling the image first to
+match the model's ~21 cm/px training resolution (the factor is configurable
+via --scale and defaults to 1.25), then runs the cleanup chain.
 Outputs <stem>_roads_only.png (original pixels where road, black elsewhere)
 and <stem>_roadmask.png (binary mask, white = road).
 """
@@ -26,13 +27,13 @@ THRESH = 0.5               # seg_thresh, per the model's own metadata
 PAD = TILE                 # reflect-pad so every image pixel is covered by tiles
 MIN_ELONG = 3.0   # bbox length/width a road must have
 MAX_FILL = 0.40   # max bbox solid fraction for compact shapes
-VEG_H_MIN, VEG_H_MAX = 35, 85  # OpenCV hue range of green vegetation
-VEG_S_MIN = 40     # saturation needed to count as vegetation
+VEG_H_MIN, VEG_H_MAX = 35, 85  # OpenCV hue range of green vegetation (hazy park grass ~50-60 S; asphalt hue 85-98 stays outside)
+VEG_S_MIN = 70     # saturation needed to count as vegetation
 NOISE_S_MAX = 110  # mask pixels more saturated than this are not road
 OPEN_KERNEL = 5   # px, morphological opening to shave edge teeth/spurs
 CLOSE_KERNEL = 9  # px, morphological closing to fill pinholes
-HOLE_MAX_PX = 2500  # fill enclosed black islands smaller than this
-MIN_COMPONENT_PX = 150  # drop isolated mask components smaller than this
+HOLE_MAX_PX = 10000  # fill enclosed black islands smaller than this
+MIN_COMPONENT_PX = 300  # drop isolated mask components smaller than this
 
 
 def segment(sess, img_s):
@@ -68,7 +69,7 @@ def filter_road_blobs(mask):
         x, y, w, h, area = stats[i]
         elong = max(w, h) / max(1, min(w, h))
         fill = area / float(w * h)
-        if elong >= MIN_ELONG or fill <= MAX_FILL:
+        if elong >= MIN_ELONG or fill <= MAX_FILL or area >= 1500:
             clean[labels == i] = 255
         else:
             dropped += 1
@@ -86,6 +87,12 @@ def clean_mask(road, bgr):
     junk_color = (((Hc >= VEG_H_MIN) & (Hc <= VEG_H_MAX)) & (Sc >= VEG_S_MIN)) | (Sc >= NOISE_S_MAX)
     color_gated = int(((road > 0) & junk_color).sum())
     road[(road > 0) & junk_color] = 0
+
+    # Bright-surface gate: wide bright surfaces (roofs, parking concrete, plazas, dirt) are not asphalt; paint survives because its neighborhood stays dark. Cutoffs measured: asphalt core bg p95=125/p99=140; dirt path bg~140; bright roofs/plazas bg~154-160.
+    gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
+    bg = cv2.GaussianBlur(gray, (51, 51), 0)
+    bright = (bg > 135) & (gray > 125)
+    road[bright] = 0
 
     # Shave edge teeth/spurs, then fill pinholes/notches inside roads.
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (OPEN_KERNEL, OPEN_KERNEL))
@@ -113,7 +120,7 @@ def clean_mask(road, bgr):
             road[labels_road == i] = 0
             pruned += 1
 
-    stats = {"blobs_dropped": blobs_dropped, "color_gated": color_gated, "holes_filled": holes_filled, "pruned": pruned}
+    stats = {"blobs_dropped": blobs_dropped, "color_gated": color_gated, "bright_gated": int(bright.sum()), "holes_filled": holes_filled, "pruned": pruned}
     return road, stats
 
 
@@ -121,7 +128,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Roads-only image via the GeoDeep satellite road segmenter.")
     parser.add_argument("image", help="satellite image to process")
     parser.add_argument("output_dir", nargs="?", default="output", help="directory for outputs (default: output)")
-    parser.add_argument("--scale", type=float, default=2.0, help="upscale image before inference (default: 2.0, the validated setting)")
+    parser.add_argument("--scale", type=float, default=1.25, help="upscale factor to reach the model's ~21 cm/px training GSD (1.25 for ~16 cm/px zoom-19 imagery, 2.0 for ~40 cm/px zoom-18)")
     args = parser.parse_args()
 
     image_path = Path(args.image)
@@ -162,7 +169,7 @@ def main() -> None:
     cv2.imwrite(str(only_path), roads_only)
     print(mask_path)
     print(only_path)
-    print(f"road coverage: {100 * road_px / (h0 * w0):.1f}% of image ({road_px} px, scale={args.scale}, blobs_dropped={stats['blobs_dropped']}, color_gated={stats['color_gated']}, holes_filled={stats['holes_filled']}, pruned={stats['pruned']})")
+    print(f"road coverage: {100 * road_px / (h0 * w0):.1f}% of image ({road_px} px, scale={args.scale}, blobs_dropped={stats['blobs_dropped']}, color_gated={stats['color_gated']}, bright_gated={stats['bright_gated']}, holes_filled={stats['holes_filled']}, pruned={stats['pruned']})")
 
 
 if __name__ == "__main__":

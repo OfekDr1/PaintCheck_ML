@@ -13,3 +13,31 @@
 | 08_yolo_chips_overlay.jpg | PIPELINE v1 - chip selection map: green boxes = tiles kept as chips. |
 
 Regenerate the final output: python road_geodeep.py <satellite_image> [output_dir]
+
+## Paint stage examples (10-23)
+
+Two scenes, each through the full road + paint stage. **junction** = zoom-19 hazy scene where the classical gates work (paint coverage 9.6%). **boulevard** = zoom-20 sunlit scene where the same fixed gates FAIL to transfer (paint coverage 25.3%) — kept as evidence that per-image classical calibration does not generalize and a trained model is needed.
+
+| File | What it is |
+|---|---|
+| 10_input_junction_zoom19.png | INPUT (junction) - zoom-19 hazy satellite scene. |
+| 11_roadmask_geodeep_junction.png | ROAD MASK (junction) - binary road mask from GeoDeep + cleanup. |
+| 12_roads_only_geodeep_junction.png | ROADS-ONLY (junction) - non-road pixels blacked out. |
+| 13_paintmask_classical_junction.png | PAINT MASK (junction) - classical detector at fixed gates; 9.6% paint coverage. |
+| 14_paint_overlay_classical_junction.png | CYAN OVERLAY (junction) - detected paint drawn over the input. |
+| 15_paint_only_classical_junction.png | PAINT-ONLY (junction) - detected paint pixels on black. |
+| 16_no_paint_inpainted_junction.png | INPAINTED PAINT-FREE BASE (junction) - paint removed via inpainting. |
+| 17_input_boulevard_zoom20.png | INPUT (boulevard) - zoom-20 sunlit satellite scene. |
+| 18_roadmask_geodeep_boulevard.png | ROAD MASK (boulevard) - binary road mask from GeoDeep + cleanup. |
+| 19_roads_only_geodeep_boulevard.png | ROADS-ONLY (boulevard) - non-road pixels blacked out. |
+| 20_paintmask_classical_boulevard_transfer_fail.png | PAINT MASK (boulevard) - same fixed gates TRANSFER FAIL; 25.3% paint coverage (over-detection in sunlight). |
+| 21_paint_overlay_classical_boulevard_transfer_fail.png | CYAN OVERLAY (boulevard) - detected paint drawn over the input; shows the transfer failure. |
+| 22_paint_only_classical_boulevard_transfer_fail.png | PAINT-ONLY (boulevard) - detected paint pixels on black; shows the transfer failure. |
+| 23_no_paint_inpainted_boulevard_transfer_fail.png | INPAINTED PAINT-FREE BASE (boulevard) - paint removed via inpainting; shows the transfer failure. |
+
+These were generated with:
+
+    .venv/bin/python road_geodeep.py <image> <outdir>
+    .venv/bin/python paint_remove.py <image>    # runs road extraction first
+
+The paint gates are constants at the top of `paint_remove.py`: `TP_DELTA 22`, `GRAY_MIN 125`, `S_MAX 52`, `MIN_PAINT_AREA 20`, weak `14/115/65` (`WEAK_TP`/`WEAK_GRAY`/`WEAK_S`), with the road scale default of `1.25`.
