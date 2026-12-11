@@ -47,11 +47,15 @@ percentiles, so the pipeline transfers without per-photo tuning.
 | v10 | shadow-ring vehicle veto | 81.1% | 86.9% |
 | v13 | edge band 0.85/4000 px, weak-only line components, PathB entry 10 | 84.0% | 84.8% |
 | v15 | PathB parity 1.005; glare veto reverted (killed sunlit crosswalks, junction 77.2%) | 86.0% | 90.2% |
-| **v16 FINAL** | edge band 0.92, PathB p70/8.0, guards 0.0003·diag², speckle floor 4 | **87.5%** | **90.6%** |
+| v16 | edge band 0.92, PathB p70/8.0, guards 0.0003·diag², speckle floor 4 | 87.5% | 90.6% |
+| v17 | carve-out recovery — re-test sub-parts of comps rejected by car/shape/veto filters | 88.8% | 92.4% |
+| **v18 FINAL** | PathB fill 0.95 + area 0.0002·diag², edge band 0.95, carve floor 3 | **88.9%** | **92.7%** |
 
 v13 honest recall against C after proper vehicle exclusion: 86.0% junction / 89.0% boulevard.
-**v16 FINAL**: coverage **16.47%** / **17.57%** of road; residual after 3 LaMa passes
-**1.22%** / **0.36%**.
+**v18 FINAL** supersedes v16 — three simultaneous relaxations gained only +0.1% on the junction:
+a documented plateau at the classical frontier. Precision stable (**51.7** / **46.2**), roads
+visually complete on both scenes. Last measured coverage (v16) **16.47%** / **17.57%** of road;
+residual after 3 LaMa passes **1.22%** / **0.36%**.
 
 ### False-positive audit
 Roads are visually clean: the vehicle shadow-ring veto removes cars and their cast shadows, and the
@@ -66,7 +70,8 @@ C never contains, so correct extra detections count as false positives.
 Junction's last ~2.5% sits at the **tophat noise floor** (tophat 6–7 is asphalt texture, not paint).
 Pushing there explodes false positives rather than finding paint — the v14 experiment proved it:
 a metal-glare veto misfired on sunlit asphalt and junction **dropped to 77.2%**. Going beyond this
-classical ceiling needs the project's trained model, not more hand-tuned gates.
+classical ceiling needs the project's trained model, not more hand-tuned gates. v18 confirmed
+the plateau: three simultaneous relaxations moved the junction only +0.1%.
 
 ## Inpainting
 Benchmark (16 synthetic 24×24 asphalt holes, ground truth known):
