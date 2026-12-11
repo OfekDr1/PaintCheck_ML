@@ -51,6 +51,9 @@ def thin_components(cand, diag):
         aspect = max(w, h) / float(max(1, min(w, h)))
         if area < 800 and aspect < 3.0 and fill > 0.55:
             continue
+        # fat-body exclusion: merged queues/vans, not paint
+        if fill > 0.45 and maxd > 0.004 * diag:
+            continue
         keep |= comp
     return keep, n - 1
 

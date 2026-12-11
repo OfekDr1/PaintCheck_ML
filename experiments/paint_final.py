@@ -44,7 +44,16 @@ def drop_small(mask, min_area):
     return out
 
 
-def drop_cars(mask, diag):
+def has_shadow(comp_mask, gray, road_p50):
+    comp = (comp_mask > 0).astype(np.uint8)
+    ring = cv2.dilate(comp, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) - comp
+    vals = gray[ring > 0]
+    if not vals.size:
+        return False
+    return float(np.percentile(vals, 10)) < road_p50 - 25
+
+
+def drop_cars(mask, diag, gray, road_p50):
     n, labels, stats, _ = comp_stats(mask)
     out = np.zeros_like(mask)
     amin = max(300.0, (0.012 * diag) ** 2)
@@ -53,10 +62,33 @@ def drop_cars(mask, diag):
         x, y, w, h, area = stats[i]
         aspect = max(w, h) / max(1, min(w, h))
         fill = area / float(w * h)
-        if CAR_MIN <= area < amin and aspect < 2.2 and fill > 0.5:
+        if (
+            CAR_MIN <= area < amin
+            and aspect < 2.2
+            and fill > 0.5
+            and has_shadow(labels == i, gray, road_p50)
+        ):
             continue
         out[labels == i] = 255
     return out
+
+
+def vehicle_veto(mask, gray, road_p50, diag):
+    n, labels, stats, _ = comp_stats(mask)
+    dist = cv2.distanceTransform((mask > 0).astype(np.uint8), cv2.DIST_L2, 5)
+    out = mask.copy()
+    examined = dropped = 0
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        sel = labels == i
+        fill = area / float(max(1, w * h))
+        maxd = float(dist[sel].max()) if area else 0.0
+        if fill > 0.45 and maxd > 0.0025 * diag:
+            examined += 1
+            if has_shadow(sel, gray, road_p50):
+                out[sel] = 0
+                dropped += 1
+    return out, examined, dropped
 
 
 def hysteresis(strong, weak):
@@ -85,7 +117,7 @@ def edge_filter(mask, band):
     return out
 
 
-def shape_prior(mask, diag):
+def shape_prior(mask, diag, gray, road_p50):
     m = (mask > 0).astype(np.uint8)
     dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
     n, labels, stats, _ = comp_stats(mask)
@@ -96,7 +128,14 @@ def shape_prior(mask, diag):
         aspect = max(w, h) / max(1, min(w, h))
         fill = area / float(w * h)
         maxd = float(dist[sel].max())
-        if (aspect < 2.5 and fill > 0.40 and 150 < area < 600) or maxd > 0.008 * diag:
+        if (
+            aspect < 2.5
+            and fill > 0.40
+            and 150 < area < 600
+            and has_shadow(sel, gray, road_p50)
+        ):
+            continue
+        if maxd > 0.008 * diag:
             continue
         if fill > 0.70 and maxd > 0.0025 * diag and aspect < 4.0:
             continue
@@ -163,18 +202,15 @@ def gates(img, road):
     nB, lblB, stB, _ = cv2.connectedComponentsWithStats(
         candB.astype(np.uint8), connectivity=8
     )
-    distB = cv2.distanceTransform(candB.astype(np.uint8), cv2.DIST_L2, 5)
     kept_comps = 0
     for i in range(1, nB):
         bw, bh = stB[i, cv2.CC_STAT_WIDTH], stB[i, cv2.CC_STAT_HEIGHT]
         area = stB[i, cv2.CC_STAT_AREA]
         aspect = max(bw, bh) / max(1, min(bw, bh))
         fill = area / float(max(1, bw * bh))
-        maxd = float(distB[lblB == i].max()) if area else 0.0
         if (
             (aspect > 3.0 or area > 0.0008 * diag * diag)
-            and fill < 0.72
-            and maxd < 0.006 * diag
+            and fill < 0.85
         ):
             keptB[lblB == i] = True
             kept_comps += 1
@@ -275,13 +311,16 @@ def main():
     print(f"strong_raw+local: {int((strong > 0).sum())} px  weak: {int((weak > 0).sum())} px")
 
     strong = drop_small(strong, max(8, int(2e-6 * diag * diag)))
-    strong = drop_cars(strong, diag)
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    strong = drop_cars(strong, diag, gray, thr["gray_p50"])
     print(f"after min-area+car filter: {int((strong > 0).sum())} px")
 
     paint = hysteresis(strong, weak)
     paint = edge_filter(paint, thr["band"])
-    paint = shape_prior(paint, diag)
+    paint = shape_prior(paint, diag, gray, thr["gray_p50"])
     print(f"after hysteresis+edge+shape: {int((paint > 0).sum())} px")
+    paint, v_exam, v_drop = vehicle_veto(paint, gray, thr["gray_p50"], diag)
+    print(f"vehicle veto: examined {v_exam} comps  dropped {v_drop}")
     pb = thr["pathB"]
     print(f"pathB: candB {pb['cand']} px  kept {pb['comps']} comps / {pb['px']} px  "
           f"{100.0 * pb['px'] / max(1, int((paint > 0).sum())):.1f}% of final paint")
@@ -311,8 +350,9 @@ def main():
     for k in range(1, max_passes + 1):
         resid = redetect(no_paint, road, thr, thr["valid"])
         resid = drop_small(resid, min_area)
-        resid = drop_cars(resid, diag)
-        resid = shape_prior(resid, diag)
+        gray_r = cv2.cvtColor(no_paint, cv2.COLOR_BGR2GRAY)
+        resid = drop_cars(resid, diag, gray_r, thr["gray_p50"])
+        resid = shape_prior(resid, diag, gray_r, thr["gray_p50"])
         r_px = int((resid > 0).sum())
         r_pct = 100.0 * r_px / max(1, road_area)
         print(f"residual pass{k}: {r_px} px  {r_pct:.4f}% road")
