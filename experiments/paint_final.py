@@ -99,10 +99,7 @@ def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
             if vals.size:
                 r10 = float(np.percentile(vals, 10))
                 r90 = float(np.percentile(vals, 90))
-                if (
-                    (r10 < road_p50 - 25 and r90 > gray_p85)
-                    or r90 > gray_p85 + 15
-                ):
+                if r10 < road_p50 - 25 and r90 > gray_p85:
                     out[sel] = 0
                     thin_dropped += 1
     return out, examined, dropped, thin_exam, thin_dropped
