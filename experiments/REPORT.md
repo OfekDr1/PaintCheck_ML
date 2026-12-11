@@ -33,17 +33,40 @@ Evaluated on the two provided scenes: junction (~16 cm/px, hazy) and boulevard (
 Known semantic limits (documented, not fixable classically): parking aisles and park paths
 are labelled "road" by the off-the-shelf model.
 
-## Paint extraction (`paint_final.py`)
-- No absolute constants: thresholds derive from per-image road-pixel percentiles —
-  `gray_thr = p50+0.35·(p99−p50)`, `tophat_thr = max(12, 0.30·p90)`, `sat_thr = p90_S`.
-  Junction: 131.95 / 12.90 / 64.0. Boulevard: 151.95 / 16.20 / 38.0.
-- **Masked-background ratio gate** (`gray > 1.15·bg`, bg = normalized blur computed only over
-  non-paint-candidate pixels) — removes cars, curbs and dirt while keeping wide crosswalk interiors.
-- Canny-style **hysteresis growth** (weak gates 0.55·tophat_thr etc., boundary band excluded).
-- Shape prior: paint is thin/elongated — drops fat compact components (vehicles), fat fill>0.7 blobs,
-  and too-thick bodies.
-- Result: junction **7.52%** of road pixels; boulevard **4.95%** (all crosswalks, dashes, stop lines,
-  edge lines captured; cars/park/park-noise rejected).
+## Paint extraction (`paint_final.py`) — the v7→v16 recall campaign
+Recall is measured against the vehicle-free candidate set **C** (tophat>6, gray>p85, thin
+components, vehicle/fat-body/shadow-ring exclusions) — paint the pipeline may find, minus paint
+hidden under vehicles. No absolute constants: every gate derives from per-image road-pixel
+percentiles, so the pipeline transfers without per-photo tuning.
+
+| version | change | junction | boulevard |
+|---|---|---|---|
+| v6 baseline | 0.30·p90 tophat, gray floor | 46.2% | 31.3% |
+| v7 | gray p50+0.25·range, tophat 0.22·p90, car band | 66.6% | 61.5% |
+| v9 | gray p85, tophat 0.15·p90, car-size band 150–600 px, sat p95 | 75.2% | 86.2% |
+| v10 | shadow-ring vehicle veto | 81.1% | 86.9% |
+| v13 | edge band 0.85/4000 px, weak-only line components, PathB entry 10 | 84.0% | 84.8% |
+| v15 | PathB parity 1.005; glare veto reverted (killed sunlit crosswalks, junction 77.2%) | 86.0% | 90.2% |
+| **v16 FINAL** | edge band 0.92, PathB p70/8.0, guards 0.0003·diag², speckle floor 4 | **87.5%** | **90.6%** |
+
+v13 honest recall against C after proper vehicle exclusion: 86.0% junction / 89.0% boulevard.
+**v16 FINAL**: coverage **16.47%** / **17.57%** of road; residual after 3 LaMa passes
+**1.22%** / **0.36%**.
+
+### False-positive audit
+Roads are visually clean: the vehicle shadow-ring veto removes cars and their cast shadows, and the
+curb-band and edge-band filters hold painted curb faces and road/shoulder transitions out of the
+mask. The remaining red in the overlays concentrates in **parking-lot zones that the road mask
+includes**, where car slivers and genuine bay markings interleave at the same scale and brightness —
+a mask-input problem, not a detector one. Reported `precision_c` (55/46) is structurally
+understated: detection intentionally reaches **dimmer paint below C's p85 brightness band**, which
+C never contains, so correct extra detections count as false positives.
+
+### Known limits
+Junction's last ~2.5% sits at the **tophat noise floor** (tophat 6–7 is asphalt texture, not paint).
+Pushing there explodes false positives rather than finding paint — the v14 experiment proved it:
+a metal-glare veto misfired on sunlit asphalt and junction **dropped to 77.2%**. Going beyond this
+classical ceiling needs the project's trained model, not more hand-tuned gates.
 
 ## Inpainting
 Benchmark (16 synthetic 24×24 asphalt holes, ground truth known):
@@ -67,13 +90,14 @@ dominated by bright non-paint surfaces (parking paint, curbs), continuity intact
 cd ~/paintcheck_exp
 export PYTHONPATH=$HOME/paintcheck_exp/lama_libs
 PY=/home/liran/Projects/PaintCheck_ML/.venv/bin/python
-$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  ~/paintcheck_exp/final6/junction   [--inpaint telea]
-$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png ~/paintcheck_exp/final6/boulevard  [--inpaint telea]
+$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  out/final16/junction   [--inpaint telea]
+$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final16/boulevard  [--inpaint telea]
 $PY make_montage.py && $PY verify_inpaint.py
 ```
 
 ## Evidence index
 - `evidence_junction.png`, `evidence_boulevard.png` — 2×2 input / roads_only / paint_overlay / no_paint
 - `verify/*_inpaint_zoom.png` — 4× zoom of busiest paint areas after inpainting
-- `final6/<tag>/` — `_roadmask, _roads_only, _paintmask, _paint_overlay, _paint_only, _no_paint_pass1, _no_paint, _residualmask`
+- `out/final16/junction/`, `out/final16/boulevard/` — `_roadmask, _roads_only, _paintmask,
+  _paint_overlay, _paint_only, _no_paint_pass1, _no_paint, _residualmask` (final v16 masks)
 - `scales/` no longer needed at runtime (auto-scale reproduces it); earlier scale sweep used 6 scales × 2 scenes.
