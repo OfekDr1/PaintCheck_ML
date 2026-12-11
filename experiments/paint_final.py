@@ -141,7 +141,7 @@ def curb_band_filter(mask, band, diag):
         sel = labels == i
         band_mean = float(band[sel].mean()) if band[sel].size else 0.0
         maxd = float(dist[sel].max()) if area else 0.0
-        if band_mean > 0.5 and maxd > 0.003 * diag:
+        if band_mean > 0.5 and maxd > 0.0022 * diag:
             dropped += 1
             px += int(area)
             continue
@@ -241,7 +241,7 @@ def gates(img, road):
         aspect = max(bw, bh) / max(1, min(bw, bh))
         fill = area / float(max(1, bw * bh))
         if (
-            (aspect > 3.0 or area > 0.0008 * diag * diag)
+            (aspect > 3.0 or area > 0.0004 * diag * diag)
             and fill < 0.85
         ):
             keptB[lblB == i] = True
