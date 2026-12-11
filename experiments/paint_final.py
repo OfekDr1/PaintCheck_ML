@@ -105,27 +105,39 @@ def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
     return out, examined, dropped, thin_exam, thin_dropped
 
 
-def hysteresis(strong, weak):
+def hysteresis(strong, weak, diag):
     seed = strong > 0
-    n, labels, _, _ = comp_stats(cv2.bitwise_or(strong, weak))
+    union = cv2.bitwise_or(strong, weak)
+    n, labels, stats, _ = comp_stats(union)
+    dist = cv2.distanceTransform((union > 0).astype(np.uint8), cv2.DIST_L2, 5)
     keep = np.zeros_like(strong)
     if n <= 1:
-        return keep
-    keep_ids = np.unique(labels[seed])
-    for i in keep_ids:
-        if i != 0:
+        return keep, 0
+    keep_ids = set(np.unique(labels[seed]).tolist())
+    weak_kept = 0
+    for i in range(1, n):
+        if i in keep_ids:
             keep[labels == i] = 255
-    return keep
+            continue
+        x, y, w, h, area = stats[i]
+        sel = labels == i
+        aspect = max(w, h) / max(1, min(w, h))
+        fill = area / float(w * h)
+        maxd = float(dist[sel].max()) if area else 0.0
+        if aspect > 4.0 or (fill < 0.5 and maxd < 0.003 * diag):
+            keep[sel] = 255
+            weak_kept += 1
+    return keep, weak_kept
 
 
-def edge_filter(mask, band):
+def edge_filter(mask, band, diag):
     n, labels, stats, _ = comp_stats(mask)
     out = np.zeros_like(mask)
     for i in range(1, n):
         area = stats[i, cv2.CC_STAT_AREA]
         sel = labels == i
         band_mean = float(band[sel].mean()) if band[sel].size else 0.0
-        if area < 2000 and band_mean > 0.7:
+        if area < 0.001 * diag * diag and band_mean > 0.85:
             continue
         out[sel] = 255
     return out
@@ -223,7 +235,7 @@ def gates(img, road):
     p75_gray = np.percentile(gray[road > 0], 75)
     bright_zone = bg > p75_gray
     candB = (
-        (tophat > max(14.0, 0.5 * tophat_thr))
+        (tophat > max(10.0, 0.4 * tophat_thr))
         & (gray > p75_gray)
         & (sat < sat_thr)
         & (road > 0)
