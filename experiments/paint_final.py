@@ -99,7 +99,10 @@ def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
             if vals.size:
                 r10 = float(np.percentile(vals, 10))
                 r90 = float(np.percentile(vals, 90))
-                if r10 < road_p50 - 25 and r90 > gray_p85:
+                if (
+                    (r10 < road_p50 - 25 and r90 > gray_p85)
+                    or r90 > gray_p85 + 15
+                ):
                     out[sel] = 0
                     thin_dropped += 1
     return out, examined, dropped, thin_exam, thin_dropped
@@ -240,7 +243,7 @@ def gates(img, road):
         & (sat < sat_thr)
         & (road > 0)
         & bright_zone
-        & (gray > 1.02 * bg)
+        & (gray > 1.005 * bg)
     )
     keptB = np.zeros_like(strong)
     nB, lblB, stB, _ = cv2.connectedComponentsWithStats(
@@ -359,8 +362,9 @@ def main():
     strong = drop_cars(strong, diag, gray, thr["gray_p50"])
     print(f"after min-area+car filter: {int((strong > 0).sum())} px")
 
-    paint = hysteresis(strong, weak)
-    paint = edge_filter(paint, thr["band"])
+    paint, w_kept = hysteresis(strong, weak, diag)
+    print(f"hysteresis: weak-only comps kept (line-like): {w_kept}")
+    paint = edge_filter(paint, thr["band"], diag)
     paint, c_drop, c_px = curb_band_filter(paint, thr["band"], diag)
     print(f"curb band: dropped {c_drop} comps / {c_px} px")
     paint = shape_prior(paint, diag, gray, thr["gray_p50"])
