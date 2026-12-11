@@ -200,7 +200,8 @@ def main():
         np.zeros(len(hard), np.int64),
     ])
     h8 = PAD // 2
-    ctr = centers + h8 * pw + h8  # centers are (y*w + x) in unpadded coords
+    ys_c, xs_c = centers // w, centers % w
+    ctr = (ys_c + h8) * pw + (xs_c + h8)  # original flat (y*w+x) -> padded flat ((y+8)*pw + (x+8))
     print(f"dataset: pos={int(len(pos_idx))} easy={int(len(easy_idx))} "
           f"hard={int(len(hard_idx))} -> {len(ctr)} patches")
 
