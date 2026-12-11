@@ -365,6 +365,30 @@ def redetect(img, road, thr, valid):
     return m.astype(np.uint8) * 255
 
 
+def precision_trim(paint, support):
+    """Precision pass: drop comps barely supported by the confident core, cap halos."""
+    n, labels, stats, _ = comp_stats(paint)
+    sup = support > 0
+    keep = np.zeros_like(paint)
+    dropped_c = dropped_px = 0
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        sel = labels == i
+        frac = int((sel & sup).sum()) / float(max(1, area))
+        aspect = max(w, h) / float(max(1, min(w, h)))
+        fill = area / float(max(1, w * h))
+        if frac < 0.25 and not (aspect > 6.0 or fill < 0.35):
+            dropped_c += 1
+            dropped_px += int(area)
+            continue
+        keep[sel] = 255
+    k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    halo = support.astype(bool) | (cv2.dilate(support, k3) > 0)
+    out = cv2.bitwise_and(keep, halo.astype(np.uint8) * 255)
+    halo_trimmed = int((keep > 0).sum()) - int((out > 0).sum())
+    return out, dropped_c, dropped_px, halo_trimmed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("image")
@@ -402,6 +426,7 @@ def main():
     print(f"after min-area+car filter: {int((strong > 0).sum())} px")
 
     paint, w_kept = hysteresis(strong, weak, diag)
+    support = strong  # confident core after gates + car filter (input to hysteresis)
     print(f"hysteresis: weak-only comps kept (line-like): {w_kept}")
     paint = edge_filter(paint, thr["band"], diag)
     paint, c_drop, c_px = curb_band_filter(paint, thr["band"], diag)
@@ -414,6 +439,8 @@ def main():
     print(f"vehicle veto: examined {v_exam} comps  dropped {v_drop}")
     print(f"vehicle veto thin: examined {v_thin_exam} comps  dropped {v_thin_drop}")
     print(f"carve-out recovery: {car_carved + shape_carved + v_carved} px")
+    paint, t_drop, t_px, t_halo = precision_trim(paint, support)
+    print(f"precision trim: dropped {t_drop} comps / {t_px} px (low-support), halo-trimmed {t_halo} px")
     pb = thr["pathB"]
     print(f"pathB: candB {pb['cand']} px  kept {pb['comps']} comps / {pb['px']} px  "
           f"{100.0 * pb['px'] / max(1, int((paint > 0).sum())):.1f}% of final paint")

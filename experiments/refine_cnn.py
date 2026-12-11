@@ -3,7 +3,7 @@
 Usage:
     python refine_cnn.py <image> <outdir>
 
-Repo is read-only for road code / paint_final.py; this only reads final18
+Repo is read-only for road code / paint_final.py; this only reads final21
 outputs and writes <outdir>/<stem>_refined_{paintmask,paint_overlay,paint_only,no_paint}.png.
 Run with: PYTHONPATH=lama_libs .venv/bin/python refine_cnn.py ...
 """
@@ -17,7 +17,7 @@ import torch.nn as nn
 from torch.utils.data import DataLoader, Dataset
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-FINAL18 = SCRIPT_DIR / "out" / "final18"
+FINAL21 = SCRIPT_DIR / "out" / "final21"
 EXAMPLES = SCRIPT_DIR.parent / "examples"
 CYAN = (255, 255, 0)
 TAG = {
@@ -89,11 +89,11 @@ def thin_components(cand, diag, gray, road_p50):
 def resolve_scene(stem):
     for scene, s in TAG.items():
         if s == stem:
-            return scene, FINAL18 / scene
-    for d in sorted(p for p in FINAL18.iterdir() if p.is_dir()):
+            return scene, FINAL21 / scene
+    for d in sorted(p for p in FINAL21.iterdir() if p.is_dir()):
         if (d / f"{stem}_roadmask.png").exists():
             return d.name, d
-    raise SystemExit(f"no final18 dir for stem {stem!r} (looked in {FINAL18})")
+    raise SystemExit(f"no final21 dir for stem {stem!r} (looked in {FINAL21})")
 
 
 def sample(idx, k, rng):
