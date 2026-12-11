@@ -73,11 +73,11 @@ def drop_cars(mask, diag, gray, road_p50):
     return out
 
 
-def vehicle_veto(mask, gray, road_p50, diag):
+def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
     n, labels, stats, _ = comp_stats(mask)
     dist = cv2.distanceTransform((mask > 0).astype(np.uint8), cv2.DIST_L2, 5)
     out = mask.copy()
-    examined = dropped = 0
+    examined = dropped = thin_exam = thin_dropped = 0
     for i in range(1, n):
         x, y, w, h, area = stats[i]
         sel = labels == i
@@ -88,7 +88,21 @@ def vehicle_veto(mask, gray, road_p50, diag):
             if has_shadow(sel, gray, road_p50):
                 out[sel] = 0
                 dropped += 1
-    return out, examined, dropped
+                continue
+        if area < 800:
+            thin_exam += 1
+            comp = (sel > 0).astype(np.uint8)
+            ring = cv2.dilate(
+                comp, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+            ) - comp
+            vals = gray[ring > 0]
+            if vals.size:
+                r10 = float(np.percentile(vals, 10))
+                r90 = float(np.percentile(vals, 90))
+                if r10 < road_p50 - 25 and r90 > gray_p85:
+                    out[sel] = 0
+                    thin_dropped += 1
+    return out, examined, dropped, thin_exam, thin_dropped
 
 
 def hysteresis(strong, weak):
@@ -115,6 +129,24 @@ def edge_filter(mask, band):
             continue
         out[sel] = 255
     return out
+
+
+def curb_band_filter(mask, band, diag):
+    n, labels, stats, _ = comp_stats(mask)
+    dist = cv2.distanceTransform((mask > 0).astype(np.uint8), cv2.DIST_L2, 5)
+    out = np.zeros_like(mask)
+    dropped = px = 0
+    for i in range(1, n):
+        area = stats[i, cv2.CC_STAT_AREA]
+        sel = labels == i
+        band_mean = float(band[sel].mean()) if band[sel].size else 0.0
+        maxd = float(dist[sel].max()) if area else 0.0
+        if band_mean > 0.5 and maxd > 0.003 * diag:
+            dropped += 1
+            px += int(area)
+            continue
+        out[sel] = 255
+    return out, dropped, px
 
 
 def shape_prior(mask, diag, gray, road_p50):
@@ -317,10 +349,15 @@ def main():
 
     paint = hysteresis(strong, weak)
     paint = edge_filter(paint, thr["band"])
+    paint, c_drop, c_px = curb_band_filter(paint, thr["band"], diag)
+    print(f"curb band: dropped {c_drop} comps / {c_px} px")
     paint = shape_prior(paint, diag, gray, thr["gray_p50"])
     print(f"after hysteresis+edge+shape: {int((paint > 0).sum())} px")
-    paint, v_exam, v_drop = vehicle_veto(paint, gray, thr["gray_p50"], diag)
+    paint, v_exam, v_drop, v_thin_exam, v_thin_drop = vehicle_veto(
+        paint, gray, thr["gray_p50"], diag, thr["gray_p85"]
+    )
     print(f"vehicle veto: examined {v_exam} comps  dropped {v_drop}")
+    print(f"vehicle veto thin: examined {v_thin_exam} comps  dropped {v_thin_drop}")
     pb = thr["pathB"]
     print(f"pathB: candB {pb['cand']} px  kept {pb['comps']} comps / {pb['px']} px  "
           f"{100.0 * pb['px'] / max(1, int((paint > 0).sum())):.1f}% of final paint")
