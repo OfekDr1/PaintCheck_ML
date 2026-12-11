@@ -96,6 +96,9 @@ def run(tag, stem):
     recall = 100.0 * inter / nC if nC else 0.0
     prec_c = 100.0 * inter / nP if nP else 0.0
     paint_road = 100.0 * nP / int(road.sum()) if road.sum() else 0.0
+    road_px = int(road.sum())
+    red_px = nP - inter  # |paint & ~C|
+    red_pct_road = 100.0 * red_px / road_px if road_px else 0.0
 
     roads_only_path = d6 / f"{stem}_roads_only.png"
     ro = cv2.imread(str(roads_only_path), cv2.IMREAD_COLOR)
@@ -126,6 +129,8 @@ def run(tag, stem):
     print(f"  recall      = {recall:.1f}%  (|paint&C|/|C|)")
     print(f"  precision_c = {prec_c:.1f}%  (|paint&C|/|paint|)")
     print(f"  paint/road  = {paint_road:.2f}%")
+    print(f"  red_px      = {red_px}  (|paint&~C|)")
+    print(f"  red%road    = {red_pct_road:.2f}%  (|paint&~C|/|road|)")
     print(f"  overlay     = {out_png}")
     return dict(tag=tag, C=nC, paint=nP, recall=recall, prec=prec_c, pr=paint_road, png=out_png)
 

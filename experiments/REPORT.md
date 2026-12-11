@@ -33,7 +33,7 @@ Evaluated on the two provided scenes: junction (~16 cm/px, hazy) and boulevard (
 Known semantic limits (documented, not fixable classically): parking aisles and park paths
 are labelled "road" by the off-the-shelf model.
 
-## Paint extraction (`paint_final.py`) — the v7→v16 recall campaign
+## Paint extraction (`paint_final.py`) — the v7→v18 recall campaign
 Recall is measured against the vehicle-free candidate set **C** (tophat>6, gray>p85, thin
 components, vehicle/fat-body/shadow-ring exclusions) — paint the pipeline may find, minus paint
 hidden under vehicles. No absolute constants: every gate derives from per-image road-pixel
@@ -95,14 +95,14 @@ dominated by bright non-paint surfaces (parking paint, curbs), continuity intact
 cd ~/paintcheck_exp
 export PYTHONPATH=$HOME/paintcheck_exp/lama_libs
 PY=/home/liran/Projects/PaintCheck_ML/.venv/bin/python
-$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  out/final16/junction   [--inpaint telea]
-$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final16/boulevard  [--inpaint telea]
+$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  out/final18/junction   [--inpaint telea]
+$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final18/boulevard  [--inpaint telea]
 $PY make_montage.py && $PY verify_inpaint.py
 ```
 
 ## Evidence index
 - `evidence_junction.png`, `evidence_boulevard.png` — 2×2 input / roads_only / paint_overlay / no_paint
 - `verify/*_inpaint_zoom.png` — 4× zoom of busiest paint areas after inpainting
-- `out/final16/junction/`, `out/final16/boulevard/` — `_roadmask, _roads_only, _paintmask,
-  _paint_overlay, _paint_only, _no_paint_pass1, _no_paint, _residualmask` (final v16 masks)
+- `out/final18/junction/`, `out/final18/boulevard/` — `_roadmask, _roads_only, _paintmask,
+  _paint_overlay, _paint_only, _no_paint_pass1, _no_paint, _residualmask` (final v18 masks)
 - `scales/` no longer needed at runtime (auto-scale reproduces it); earlier scale sweep used 6 scales × 2 scenes.
