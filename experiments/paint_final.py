@@ -67,7 +67,7 @@ def carve_paint(comp_mask_u8, strong_u8, diag, gray, road_p50):
         sel = labels == i
         aspect = max(w, h) / max(1, min(w, h))
         maxd = float(dist[sel].max()) if area else 0.0
-        if area < 4:
+        if area < 3:
             continue
         if (maxd <= 0.003 * diag or aspect > 4.0) and not has_shadow(
             sel, gray, road_p50
@@ -102,11 +102,11 @@ def drop_cars(mask, diag, gray, road_p50, strong):
     return out, carved
 
 
-def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
+def vehicle_veto(mask, gray, road_p50, diag, gray_p85, strong):
     n, labels, stats, _ = comp_stats(mask)
     dist = cv2.distanceTransform((mask > 0).astype(np.uint8), cv2.DIST_L2, 5)
     out = mask.copy()
-    examined = dropped = thin_exam = thin_dropped = 0
+    examined = dropped = thin_exam = thin_dropped = carved = 0
     for i in range(1, n):
         x, y, w, h, area = stats[i]
         sel = labels == i
@@ -116,6 +116,9 @@ def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
             examined += 1
             if has_shadow(sel, gray, road_p50):
                 out[sel] = 0
+                rec = carve_paint(sel.astype(np.uint8), strong, diag, gray, road_p50)
+                out |= rec
+                carved += int((rec > 0).sum())
                 dropped += 1
                 continue
         if area < 800:
@@ -130,8 +133,11 @@ def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
                 r90 = float(np.percentile(vals, 90))
                 if r10 < road_p50 - 25 and r90 > gray_p85:
                     out[sel] = 0
+                    rec = carve_paint(sel.astype(np.uint8), strong, diag, gray, road_p50)
+                    out |= rec
+                    carved += int((rec > 0).sum())
                     thin_dropped += 1
-    return out, examined, dropped, thin_exam, thin_dropped
+    return out, examined, dropped, thin_exam, thin_dropped, carved
 
 
 def hysteresis(strong, weak, diag):
@@ -166,7 +172,7 @@ def edge_filter(mask, band, diag):
         area = stats[i, cv2.CC_STAT_AREA]
         sel = labels == i
         band_mean = float(band[sel].mean()) if band[sel].size else 0.0
-        if area < 0.001 * diag * diag and band_mean > 0.92:
+        if area < 0.001 * diag * diag and band_mean > 0.95:
             continue
         out[sel] = 255
     return out
@@ -190,30 +196,37 @@ def curb_band_filter(mask, band, diag):
     return out, dropped, px
 
 
-def shape_prior(mask, diag, gray, road_p50):
+def shape_prior(mask, diag, gray, road_p50, strong):
     m = (mask > 0).astype(np.uint8)
     dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
     n, labels, stats, _ = comp_stats(mask)
     out = np.zeros_like(mask)
+    carved = 0
     for i in range(1, n):
         x, y, w, h, area = stats[i]
         sel = labels == i
         aspect = max(w, h) / max(1, min(w, h))
         fill = area / float(w * h)
         maxd = float(dist[sel].max())
+        drop = False
         if (
             aspect < 2.5
             and fill > 0.40
             and 150 < area < 600
             and has_shadow(sel, gray, road_p50)
         ):
-            continue
-        if maxd > 0.008 * diag:
-            continue
-        if fill > 0.70 and maxd > 0.0025 * diag and aspect < 4.0:
+            drop = True
+        elif maxd > 0.008 * diag:
+            drop = True
+        elif fill > 0.70 and maxd > 0.0025 * diag and aspect < 4.0:
+            drop = True
+        if drop:
+            rec = carve_paint(sel.astype(np.uint8), strong, diag, gray, road_p50)
+            out |= rec
+            carved += int((rec > 0).sum())
             continue
         out[sel] = 255
-    return out
+    return out, carved
 
 
 def run_road(img_path, outdir):
@@ -282,8 +295,8 @@ def gates(img, road):
         aspect = max(bw, bh) / max(1, min(bw, bh))
         fill = area / float(max(1, bw * bh))
         if (
-            (aspect > 3.0 or area > 0.0003 * diag * diag)
-            and fill < 0.90
+            (aspect > 3.0 or area > 0.0002 * diag * diag)
+            and fill < 0.95
         ):
             keptB[lblB == i] = True
             kept_comps += 1
@@ -385,7 +398,7 @@ def main():
 
     strong = drop_small(strong, max(4, int(2e-6 * diag * diag)))
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
-    strong = drop_cars(strong, diag, gray, thr["gray_p50"])
+    strong, car_carved = drop_cars(strong, diag, gray, thr["gray_p50"], strong)
     print(f"after min-area+car filter: {int((strong > 0).sum())} px")
 
     paint, w_kept = hysteresis(strong, weak, diag)
@@ -393,13 +406,14 @@ def main():
     paint = edge_filter(paint, thr["band"], diag)
     paint, c_drop, c_px = curb_band_filter(paint, thr["band"], diag)
     print(f"curb band: dropped {c_drop} comps / {c_px} px")
-    paint = shape_prior(paint, diag, gray, thr["gray_p50"])
+    paint, shape_carved = shape_prior(paint, diag, gray, thr["gray_p50"], strong)
     print(f"after hysteresis+edge+shape: {int((paint > 0).sum())} px")
-    paint, v_exam, v_drop, v_thin_exam, v_thin_drop = vehicle_veto(
-        paint, gray, thr["gray_p50"], diag, thr["gray_thr"]
+    paint, v_exam, v_drop, v_thin_exam, v_thin_drop, v_carved = vehicle_veto(
+        paint, gray, thr["gray_p50"], diag, thr["gray_thr"], strong
     )
     print(f"vehicle veto: examined {v_exam} comps  dropped {v_drop}")
     print(f"vehicle veto thin: examined {v_thin_exam} comps  dropped {v_thin_drop}")
+    print(f"carve-out recovery: {car_carved + shape_carved + v_carved} px")
     pb = thr["pathB"]
     print(f"pathB: candB {pb['cand']} px  kept {pb['comps']} comps / {pb['px']} px  "
           f"{100.0 * pb['px'] / max(1, int((paint > 0).sum())):.1f}% of final paint")
@@ -430,8 +444,8 @@ def main():
         resid = redetect(no_paint, road, thr, thr["valid"])
         resid = drop_small(resid, min_area)
         gray_r = cv2.cvtColor(no_paint, cv2.COLOR_BGR2GRAY)
-        resid = drop_cars(resid, diag, gray_r, thr["gray_p50"])
-        resid = shape_prior(resid, diag, gray_r, thr["gray_p50"])
+        resid, _ = drop_cars(resid, diag, gray_r, thr["gray_p50"], resid)
+        resid, _ = shape_prior(resid, diag, gray_r, thr["gray_p50"], resid)
         r_px = int((resid > 0).sum())
         r_pct = 100.0 * r_px / max(1, road_area)
         print(f"residual pass{k}: {r_px} px  {r_pct:.4f}% road")
