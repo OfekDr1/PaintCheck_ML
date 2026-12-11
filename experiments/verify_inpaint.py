@@ -1,4 +1,4 @@
-"""Verify inpainting quality per tag in ~/paintcheck_exp/final6/.
+"""Verify inpainting quality per tag in <script>/out/final11/.
 
 Usage: python verify_inpaint.py
 
@@ -13,8 +13,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-BASE = Path.home() / "paintcheck_exp"
-FINAL = BASE / "final6"
+BASE = Path(__file__).resolve().parent / "out"
+FINAL = BASE / "final11"
 OUT = BASE / "verify"
 REPO = Path("/home/liran/Projects/PaintCheck_ML")
 ORIGINALS = {

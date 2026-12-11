@@ -4,8 +4,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-OUT = Path.home() / "paintcheck_exp" / "diag2"
-FINAL6 = Path.home() / "paintcheck_exp" / "final6"
+OUT = Path(__file__).resolve().parent / "out" / "diag2"
+FINAL6 = Path(__file__).resolve().parent / "out" / "final6"
 EX = Path.home() / "Projects" / "PaintCheck_ML" / "examples"
 
 CASES = [

@@ -1,6 +1,6 @@
 """PaintCheck eval: permissive thin-component candidate set vs stored paint mask.
 
-Repo is read-only; road masks untouched. Writes only under ~/paintcheck_exp/eval/.
+Repo is read-only; road masks untouched. Writes only under <script>/out/eval/.
 """
 import sys
 from pathlib import Path
@@ -10,7 +10,7 @@ import numpy as np
 
 REPO = Path("/home/liran/Projects/PaintCheck_ML")
 EXP = Path("/home/liran/Projects/PaintCheck_ML")  # unused, kept for clarity
-BASE = Path.home() / "paintcheck_exp"
+BASE = Path(__file__).resolve().parent / "out"
 OUT = BASE / "eval"
 OUT.mkdir(parents=True, exist_ok=True)
 

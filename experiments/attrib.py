@@ -1,6 +1,6 @@
 """Attribute C-missed pixels to the first blocking stage of paint_final v8.
 
-Repo is read-only for masks; writes only under ~/paintcheck_exp/attrib/.
+Repo is read-only for masks; writes only under <script>/out/attrib/.
 Constants/conditions are copied inline from paint_final.py (gates, filters) and
 eval_paint.py (C, thin filter) so the numbers match those scripts exactly.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 
 REPO = Path("/home/liran/Projects/PaintCheck_ML")
 MASKS = REPO / "experiments" / "out" / "final8"
-OUT = Path.home() / "paintcheck_exp" / "attrib"
+OUT = Path(__file__).resolve().parent / "out" / "attrib"
 OUT.mkdir(parents=True, exist_ok=True)
 SCENES = [("junction", "10_input_junction_zoom19"),
           ("boulevard", "17_input_boulevard_zoom20")]

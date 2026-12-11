@@ -1,19 +1,21 @@
 """Build a 2x2 evidence montage per tag.
 
-Usage: python make_montage.py
+Usage: python make_montage.py [RESULTS]
 
 Reads the input crop from the repo examples (read-only) and the pipeline
-outputs from ~/paintcheck_exp/final6/<tag>/, arranges input / roads_only /
+outputs from <script>/out/<RESULTS>/<tag>/, arranges input / roads_only /
 paint_overlay / no_paint in a 2x2 grid of (iw//2, ih//2) cells (aspect fit,
-labelled), and writes ~/paintcheck_exp/evidence_<tag>.png.
+labelled), and writes <script>/out/evidence_<tag>.png.
 """
+import sys
 from pathlib import Path
 
 import cv2
 import numpy as np
 
-BASE = Path.home() / "paintcheck_exp"
-FINAL = BASE / "final6"
+BASE = Path(__file__).resolve().parent / "out"
+RESULTS = sys.argv[1] if len(sys.argv) > 1 else "final11"
+FINAL = BASE / RESULTS
 EXAMPLES = Path("/home/liran/Projects/PaintCheck_ML/examples")
 TAGS = {
     "junction": "10_input_junction_zoom19.png",

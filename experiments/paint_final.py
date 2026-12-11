@@ -354,7 +354,7 @@ def main():
     paint = shape_prior(paint, diag, gray, thr["gray_p50"])
     print(f"after hysteresis+edge+shape: {int((paint > 0).sum())} px")
     paint, v_exam, v_drop, v_thin_exam, v_thin_drop = vehicle_veto(
-        paint, gray, thr["gray_p50"], diag, thr["gray_p85"]
+        paint, gray, thr["gray_p50"], diag, thr["gray_thr"]
     )
     print(f"vehicle veto: examined {v_exam} comps  dropped {v_drop}")
     print(f"vehicle veto thin: examined {v_thin_exam} comps  dropped {v_thin_drop}")
