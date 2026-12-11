@@ -96,12 +96,12 @@ dominated by bright non-paint surfaces (parking paint, curbs), continuity intact
 cd ~/paintcheck_exp
 export PYTHONPATH=$HOME/paintcheck_exp/lama_libs
 PY=/home/liran/Projects/PaintCheck_ML/.venv/bin/python
-$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  out/final18/junction   [--inpaint telea]
-$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final18/boulevard  [--inpaint telea]
+$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  out/final21/junction   [--inpaint telea]
+$PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final21/boulevard  [--inpaint telea]
 # learned refinement (v20), then evaluate against the final outputs
-PYTHONPATH=lama_libs python refine_cnn.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png out/final20/junction
-PYTHONPATH=lama_libs python refine_cnn.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final20/boulevard
-$PY eval_paint.py final20
+PYTHONPATH=lama_libs python refine_cnn.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png out/final21/junction
+PYTHONPATH=lama_libs python refine_cnn.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final21/boulevard
+$PY eval_paint.py final21
 $PY make_montage.py && $PY verify_inpaint.py
 ```
 
