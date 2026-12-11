@@ -165,6 +165,13 @@ def main():
         raise SystemExit(f"MISSING: {d6 / f'{stem}_roads_only.png'}")
     if roads_only.shape[:2] != (h, w):
         roads_only = cv2.resize(roads_only, (w, h), interpolation=cv2.INTER_NEAREST)
+    no_paint_img = cv2.imread(str(d6 / f"{stem}_no_paint.png"), cv2.IMREAD_COLOR)
+    if no_paint_img is None:
+        raise SystemExit(f"MISSING: {d6 / f'{stem}_no_paint.png'}")
+    if no_paint_img.shape[:2] != (h, w):
+        no_paint_img = cv2.resize(
+            no_paint_img, (w, h), interpolation=cv2.INTER_NEAREST
+        )
 
     # --- recompute C exactly like eval_paint.py -------------------------------
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
@@ -177,6 +184,23 @@ def main():
     print(f"[{scene}] {stem} {w}x{h} diag={diag:.1f} p85={p85:.1f} "
           f"road_p50={road_p50:.1f} |C|={int(C.sum())} |paint|={int(paint.sum())}")
 
+    # --- junk: LaMa-reconstruction detections that survive paint removal ------
+    gray_np = cv2.cvtColor(no_paint_img, cv2.COLOR_BGR2GRAY)
+    tophat_np = cv2.morphologyEx(gray_np, cv2.MORPH_TOPHAT, k31)
+    p90_tophat = float(np.percentile(tophat[road], 90))
+    s_orig = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[..., 1]
+    s_np = cv2.cvtColor(no_paint_img, cv2.COLOR_BGR2HSV)[..., 1]
+    p95_s = float(np.percentile(s_orig[road], 95))
+    junk = (
+        road
+        & (tophat_np > max(7.0, 0.15 * p90_tophat))
+        & (gray_np > p85)
+        & (s_np < p95_s)
+    )
+    paint_dil = cv2.dilate(paint.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
+    junk &= ~paint_dil
+    print(f"junk px available={int(junk.sum())}")
+
     # --- dataset: 17x17 RGB patches, reflect-padded borders ------------------
     rng = np.random.default_rng(SEED)
     pad8 = cv2.copyMakeBorder(
@@ -186,24 +210,23 @@ def main():
     pw = w + 2 * (PAD // 2)
 
     pos_idx = np.flatnonzero((paint & C).ravel())
+    junk_idx = np.flatnonzero(junk.ravel())
     easy_idx = np.flatnonzero((road & (tophat < 3)).ravel())
-    hard_idx = np.flatnonzero(
-        (road & (tophat > 6) & ~C & (gray < p85)).ravel()
-    )
     pos = sample(pos_idx, 20000, rng)
-    easy = sample(easy_idx, 15000, rng)
-    hard = sample(hard_idx, 15000, rng)
-    centers = np.concatenate([pos, easy, hard])
+    junkneg = sample(junk_idx, 15000, rng)
+    easy = sample(easy_idx, 10000, rng)
+    centers = np.concatenate([pos, junkneg, easy])
     labels = np.concatenate([
         np.ones(len(pos), np.int64),
+        np.zeros(len(junkneg), np.int64),
         np.zeros(len(easy), np.int64),
-        np.zeros(len(hard), np.int64),
     ])
     h8 = PAD // 2
     ys_c, xs_c = centers // w, centers % w
     ctr = (ys_c + h8) * pw + (xs_c + h8)  # original flat (y*w+x) -> padded flat ((y+8)*pw + (x+8))
-    print(f"dataset: pos={int(len(pos_idx))} easy={int(len(easy_idx))} "
-          f"hard={int(len(hard_idx))} -> {len(ctr)} patches")
+    print(f"dataset: pos={len(pos)} junk={len(junkneg)} easy={len(easy)} "
+          f"(avail pos={int(len(pos_idx))} junk={int(len(junk_idx))} "
+          f"easy={int(len(easy_idx))}) -> {len(ctr)} patches")
 
     ds = PatchSet(padded, ctr, labels)
     dl = DataLoader(ds, batch_size=256, shuffle=True, num_workers=0)
@@ -213,7 +236,7 @@ def main():
     opt = torch.optim.Adam(model.parameters(), lr=1e-3)
     lossf = nn.CrossEntropyLoss()
 
-    for epoch in range(1, 4):
+    for epoch in range(1, 5):
         model.train()
         correct = total = 0
         running = 0.0
@@ -253,7 +276,7 @@ def main():
                     patch.transpose(0, 3, 1, 2).astype(np.float32).copy()
                 )
                 probs[s:s + idx.size] = torch.softmax(model(t), 1)[:, 1].numpy()
-        keep = probs > 0.65
+        keep = probs > 0.60
         accepted[ys[keep], xs[keep]] = True
 
     n_acc_raw = int(accepted.sum())
