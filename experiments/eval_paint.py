@@ -31,11 +31,13 @@ def load_mask(path, shape):
     return m > 127
 
 
-def thin_components(cand, diag):
+def thin_components(cand, diag, gray, road_p50):
     n, lab, st, _ = cv2.connectedComponentsWithStats(cand.astype(np.uint8), connectivity=8)
     d = cv2.distanceTransform(cand.astype(np.uint8), cv2.DIST_L2, 5)
     keep = np.zeros(cand.shape, bool)
     dmax_abs, fill_abs = 0.008 * diag, 0.004 * diag
+    ring_k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+    fat_comps = fat_px = shadow_comps = shadow_px = 0
     for i in range(1, n):
         area = st[i, cv2.CC_STAT_AREA]
         w, h = st[i, cv2.CC_STAT_WIDTH], st[i, cv2.CC_STAT_HEIGHT]
@@ -52,10 +54,18 @@ def thin_components(cand, diag):
         if area < 800 and aspect < 3.0 and fill > 0.55:
             continue
         # fat-body exclusion: merged queues/vans, not paint
-        if fill > 0.45 and maxd > 0.004 * diag:
+        if fill > 0.40 and maxd > 0.003 * diag:
+            fat_comps += 1
+            fat_px += int(area)
+            continue
+        # shadow exclusion: vehicles cast a dark band beside the body; flat paint does not
+        ring = (cv2.dilate(comp.astype(np.uint8), ring_k) > 0).astype(bool) & ~comp
+        if ring.any() and np.percentile(gray[ring], 10) < road_p50 - 25:
+            shadow_comps += 1
+            shadow_px += int(area)
             continue
         keep |= comp
-    return keep, n - 1
+    return keep, n - 1, (fat_comps, fat_px, shadow_comps, shadow_px)
 
 
 def run(tag, stem):
@@ -76,8 +86,10 @@ def run(tag, stem):
     tophat = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, k)
 
     p85 = float(np.percentile(gray[road], 85))
+    road_p50 = float(np.median(gray[road]))
     cand = (tophat > 6) & (gray > p85) & road
-    C, ncomp = thin_components(cand, diag)
+    C, ncomp, excl = thin_components(cand, diag, gray, road_p50)
+    fat_c, fat_p, sh_c, sh_p = excl
 
     nC, nP = int(C.sum()), int(paint.sum())
     inter = int((paint & C).sum())
@@ -108,6 +120,8 @@ def run(tag, stem):
     print(f"\n[{tag}] {stem}  img={w}x{h} diag={diag:.1f} p85={p85:.1f} candpx={int(cand.sum())} "
           f"rawcomps={ncomp} keptcomps={cv2.connectedComponents(C.astype(np.uint8))[0]-1}")
     print(f"  C px        = {nC}")
+    print(f"  fat-body dropped = {fat_c} comps / {fat_p} px   "
+          f"shadow dropped = {sh_c} comps / {sh_p} px  (road_p50={road_p50:.1f})")
     print(f"  paint px    = {nP}")
     print(f"  recall      = {recall:.1f}%  (|paint&C|/|C|)")
     print(f"  precision_c = {prec_c:.1f}%  (|paint&C|/|paint|)")
