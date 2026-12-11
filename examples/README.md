@@ -41,3 +41,22 @@ These were generated with:
     .venv/bin/python paint_remove.py <image>    # runs road extraction first
 
 The paint gates are constants at the top of `paint_remove.py`: `TP_DELTA 22`, `GRAY_MIN 125`, `S_MAX 52`, `MIN_PAINT_AREA 20`, weak `14/115/65` (`WEAK_TP`/`WEAK_GRAY`/`WEAK_S`), with the road scale default of `1.25`.
+
+## v21 pipeline results (24-35)
+
+v21 replaces the per-image classical calibration above with a learned + adaptive stack: **auto-scale road extraction** (tile-level scale search picks the road scale per image instead of a hard-coded 1.25) + **adaptive paint gates** (TP/gray/saturation gates fit per scene rather than fixed constants) + **LaMa inpainting** for the paint-free base + **self-bootstrapped CNN refinement** (a small CNN bootstrapped from the adaptive-gate masks, then retrained on its own high-confidence output) + **precision trim** (final precision pass that drops low-confidence residual paint). Evaluated against the vehicle-free candidate set: **junction recall 93.6%**, **boulevard 96.2%**, with **FP mass −23% / −20% vs v20**. These results **supersede the classical results in 13-23**, which are kept only as evidence of the transfer failure.
+
+| File | What it is |
+|---|---|
+| 24_paintmask_v21_junction.png | PAINT MASK (junction) - v21 adaptive gates + bootstrapped CNN + precision trim. |
+| 25_paint_overlay_v21_junction.png | CYAN OVERLAY (junction) - v21 paint drawn over the input. |
+| 26_paint_only_v21_junction.png | PAINT-ONLY (junction) - v21 paint pixels on black. |
+| 27_no_paint_lama_v21_junction.png | INPAINTED PAINT-FREE BASE (junction) - LaMa removal of the v21 mask. |
+| 28_paintmask_v21_boulevard.png | PAINT MASK (boulevard) - v21 adaptive gates + bootstrapped CNN + precision trim. |
+| 29_paint_overlay_v21_boulevard.png | CYAN OVERLAY (boulevard) - v21 paint drawn over the input. |
+| 30_paint_only_v21_boulevard.png | PAINT-ONLY (boulevard) - v21 paint pixels on black. |
+| 31_no_paint_lama_v21_boulevard.png | INPAINTED PAINT-FREE BASE (boulevard) - LaMa removal of the v21 mask. |
+| 32_evidence_montage_v21_junction.png | EVIDENCE MONTAGE (junction) - 2x2 panel: input / roads / paint overlay / no-paint. |
+| 33_evidence_montage_v21_boulevard.png | EVIDENCE MONTAGE (boulevard) - 2x2 panel: input / roads / paint overlay / no-paint. |
+| 34_eval_audit_v21_junction.png | EVAL AUDIT (junction) - green = detected, yellow = missed, red = suspect FP. |
+| 35_eval_audit_v21_boulevard.png | EVAL AUDIT (boulevard) - green = detected, yellow = missed, red = suspect FP. |
