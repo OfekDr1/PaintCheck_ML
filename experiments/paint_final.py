@@ -48,11 +48,12 @@ def drop_cars(mask, diag):
     n, labels, stats, _ = comp_stats(mask)
     out = np.zeros_like(mask)
     amin = max(300.0, (0.012 * diag) ** 2)
+    CAR_MIN = 150
     for i in range(1, n):
         x, y, w, h, area = stats[i]
         aspect = max(w, h) / max(1, min(w, h))
         fill = area / float(w * h)
-        if area < amin and aspect < 2.2 and fill > 0.5:
+        if CAR_MIN <= area < amin and aspect < 2.2 and fill > 0.5:
             continue
         out[labels == i] = 255
     return out
@@ -89,14 +90,13 @@ def shape_prior(mask, diag):
     dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
     n, labels, stats, _ = comp_stats(mask)
     out = np.zeros_like(mask)
-    max_area = 0.002 * diag * diag
     for i in range(1, n):
         x, y, w, h, area = stats[i]
         sel = labels == i
         aspect = max(w, h) / max(1, min(w, h))
         fill = area / float(w * h)
         maxd = float(dist[sel].max())
-        if (aspect < 2.5 and fill > 0.40 and area < max_area) or maxd > 0.008 * diag:
+        if (aspect < 2.5 and fill > 0.40 and 150 < area < 600) or maxd > 0.008 * diag:
             continue
         if fill > 0.70 and maxd > 0.0025 * diag and aspect < 4.0:
             continue
@@ -130,10 +130,11 @@ def gates(img, road):
     gray_p50, gray_p90, gray_p99 = pct(g, 50), pct(g, 90), pct(g, 99)
     top_p75, top_p90 = pct(t, 75), pct(t, 90)
     sat_p60, sat_p85, sat_p90, sat_p95 = pct(s, 60), pct(s, 85), pct(s, 90), pct(s, 95)
+    sat_p97 = pct(s, 97)
 
-    gray_thr = gray_p50 + 0.25 * (gray_p99 - gray_p50)
-    tophat_thr = max(10.0, 0.22 * top_p90)
-    sat_thr = sat_p90
+    gray_thr = pct(gray[road > 0], 85)
+    tophat_thr = max(7.0, 0.15 * top_p90)
+    sat_thr = sat_p95
 
     strong_raw = (tophat > tophat_thr) & (gray > gray_thr) & (sat < sat_thr) & on
 
@@ -185,7 +186,7 @@ def gates(img, road):
     weak_raw = (
         (tophat > max(6.0, 0.45 * tophat_thr))
         & (gray > gray_p50 + 0.10 * (gray_p99 - gray_p50))
-        & (sat < sat_p95)
+        & (sat < sat_p97)
         & on
         & ~band
     )
@@ -269,7 +270,8 @@ def main():
     print(f"gates: tophat p75/p90 = {thr['top_p75']:.1f}/{thr['top_p90']:.1f}")
     print(f"gates: sat p60/p85/p90/p95 = {thr['sat_p60']:.0f}/{thr['sat_p85']:.0f}/"
           f"{thr['sat_p90']:.0f}/{thr['sat_p95']:.0f}")
-    print(f"thr: gray {thr['gray_thr']:.1f}  tophat {thr['tophat_thr']:.1f}  sat {thr['sat_thr']:.0f}")
+    print(f"thr: gray_p85 {thr['gray_thr']:.1f}  tophat {thr['tophat_thr']:.1f}  "
+          f"sat_p95 {thr['sat_thr']:.0f}")
     print(f"strong_raw+local: {int((strong > 0).sum())} px  weak: {int((weak > 0).sum())} px")
 
     strong = drop_small(strong, max(8, int(2e-6 * diag * diag)))
