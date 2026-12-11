@@ -53,9 +53,33 @@ def has_shadow(comp_mask, gray, road_p50):
     return float(np.percentile(vals, 10)) < road_p50 - 25
 
 
-def drop_cars(mask, diag, gray, road_p50):
+def carve_paint(comp_mask_u8, strong_u8, diag, gray, road_p50):
+    """Keep the paint-like sub-blobs of a comp that would otherwise be dropped."""
+    comp = (comp_mask_u8 > 0).astype(np.uint8)
+    sub = cv2.bitwise_and(comp, (strong_u8 > 0).astype(np.uint8))
+    out = np.zeros_like(comp, dtype=np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(sub, connectivity=8)
+    if n <= 1:
+        return out
+    dist = cv2.distanceTransform(sub, cv2.DIST_L2, 5)
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        sel = labels == i
+        aspect = max(w, h) / max(1, min(w, h))
+        maxd = float(dist[sel].max()) if area else 0.0
+        if area < 4:
+            continue
+        if (maxd <= 0.003 * diag or aspect > 4.0) and not has_shadow(
+            sel, gray, road_p50
+        ):
+            out[sel] = 255
+    return out
+
+
+def drop_cars(mask, diag, gray, road_p50, strong):
     n, labels, stats, _ = comp_stats(mask)
     out = np.zeros_like(mask)
+    carved = 0
     amin = max(300.0, (0.012 * diag) ** 2)
     CAR_MIN = 150
     for i in range(1, n):
@@ -68,9 +92,14 @@ def drop_cars(mask, diag, gray, road_p50):
             and fill > 0.5
             and has_shadow(labels == i, gray, road_p50)
         ):
+            rec = carve_paint(
+                (labels == i).astype(np.uint8), strong, diag, gray, road_p50
+            )
+            out |= rec
+            carved += int((rec > 0).sum())
             continue
         out[labels == i] = 255
-    return out
+    return out, carved
 
 
 def vehicle_veto(mask, gray, road_p50, diag, gray_p85):
