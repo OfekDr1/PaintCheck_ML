@@ -144,6 +144,41 @@ def gates(img, road):
     bg[den < 0.05] = gray_p50
     strong = strong_raw & (gray > 1.10 * bg)
 
+    # --- Path B: bright-surface paint path -------------------------------
+    # White paint on bright concrete fails the ratio gate above. Thin/elongated
+    # thin-bodied shapes with strong local contrast are paint, fat compact
+    # blobs are cars, wide bodies are puddles/queues.
+    p75_gray = np.percentile(gray[road > 0], 75)
+    bright_zone = bg > p75_gray
+    candB = (
+        (tophat > max(14.0, 0.5 * tophat_thr))
+        & (gray > p75_gray)
+        & (sat < sat_thr)
+        & (road > 0)
+        & bright_zone
+        & (gray > 1.02 * bg)
+    )
+    keptB = np.zeros_like(strong)
+    nB, lblB, stB, _ = cv2.connectedComponentsWithStats(
+        candB.astype(np.uint8), connectivity=8
+    )
+    distB = cv2.distanceTransform(candB.astype(np.uint8), cv2.DIST_L2, 5)
+    kept_comps = 0
+    for i in range(1, nB):
+        bw, bh = stB[i, cv2.CC_STAT_WIDTH], stB[i, cv2.CC_STAT_HEIGHT]
+        area = stB[i, cv2.CC_STAT_AREA]
+        aspect = max(bw, bh) / max(1, min(bw, bh))
+        fill = area / float(max(1, bw * bh))
+        maxd = float(distB[lblB == i].max()) if area else 0.0
+        if (
+            (aspect > 3.0 or area > 0.0008 * diag * diag)
+            and fill < 0.72
+            and maxd < 0.006 * diag
+        ):
+            keptB[lblB == i] = True
+            kept_comps += 1
+    strong = strong | keptB
+
     band = on & ~cv2.erode(
         road, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (odd(0.004 * diag),) * 2)
     ).astype(bool)
@@ -162,6 +197,7 @@ def gates(img, road):
         sat_p60=sat_p60, sat_p85=sat_p85, sat_p90=sat_p90, sat_p95=sat_p95,
         gray_thr=gray_thr, tophat_thr=tophat_thr, sat_thr=sat_thr,
         diag=diag, band=band, valid=valid,
+        pathB=dict(cand=int(candB.sum()), comps=kept_comps, px=int(keptB.sum())),
     )
     return strong.astype(np.uint8) * 255, weak.astype(np.uint8) * 255, thr
 
@@ -244,6 +280,9 @@ def main():
     paint = edge_filter(paint, thr["band"])
     paint = shape_prior(paint, diag)
     print(f"after hysteresis+edge+shape: {int((paint > 0).sum())} px")
+    pb = thr["pathB"]
+    print(f"pathB: candB {pb['cand']} px  kept {pb['comps']} comps / {pb['px']} px  "
+          f"{100.0 * pb['px'] / max(1, int((paint > 0).sum())):.1f}% of final paint")
 
     road_area = int((road > 0).sum())
     cover_img = 100.0 * int((paint > 0).sum()) / paint.size
