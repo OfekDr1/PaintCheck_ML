@@ -137,7 +137,7 @@ def edge_filter(mask, band, diag):
         area = stats[i, cv2.CC_STAT_AREA]
         sel = labels == i
         band_mean = float(band[sel].mean()) if band[sel].size else 0.0
-        if area < 0.001 * diag * diag and band_mean > 0.85:
+        if area < 0.001 * diag * diag and band_mean > 0.92:
             continue
         out[sel] = 255
     return out
@@ -232,11 +232,11 @@ def gates(img, road):
     # White paint on bright concrete fails the ratio gate above. Thin/elongated
     # thin-bodied shapes with strong local contrast are paint, fat compact
     # blobs are cars, wide bodies are puddles/queues.
-    p75_gray = np.percentile(gray[road > 0], 75)
-    bright_zone = bg > p75_gray
+    p70_gray = np.percentile(gray[road > 0], 70)
+    bright_zone = bg > p70_gray
     candB = (
-        (tophat > max(10.0, 0.4 * tophat_thr))
-        & (gray > p75_gray)
+        (tophat > max(8.0, 0.35 * tophat_thr))
+        & (gray > p70_gray)
         & (sat < sat_thr)
         & (road > 0)
         & bright_zone
@@ -253,8 +253,8 @@ def gates(img, road):
         aspect = max(bw, bh) / max(1, min(bw, bh))
         fill = area / float(max(1, bw * bh))
         if (
-            (aspect > 3.0 or area > 0.0004 * diag * diag)
-            and fill < 0.85
+            (aspect > 3.0 or area > 0.0003 * diag * diag)
+            and fill < 0.90
         ):
             keptB[lblB == i] = True
             kept_comps += 1
@@ -354,7 +354,7 @@ def main():
           f"sat_p95 {thr['sat_thr']:.0f}")
     print(f"strong_raw+local: {int((strong > 0).sum())} px  weak: {int((weak > 0).sum())} px")
 
-    strong = drop_small(strong, max(8, int(2e-6 * diag * diag)))
+    strong = drop_small(strong, max(4, int(2e-6 * diag * diag)))
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     strong = drop_cars(strong, diag, gray, thr["gray_p50"])
     print(f"after min-area+car filter: {int((strong > 0).sum())} px")
@@ -393,7 +393,7 @@ def main():
     print(f"inpaint method: {used}")
     cv2.imwrite(str(outdir / f"{stem}_no_paint_pass1.png"), no_paint)
 
-    min_area = max(8, int(2e-6 * diag * diag))
+    min_area = max(4, int(2e-6 * diag * diag))
     max_passes = 3
     resid = np.zeros_like(paint)
     passes_used = 1
