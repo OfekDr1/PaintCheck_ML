@@ -13,16 +13,27 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-BASE = Path(__file__).resolve().parent / "out"
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO = SCRIPT_DIR.parent
+BASE = SCRIPT_DIR / "out"
 RESULTS = sys.argv[1] if len(sys.argv) > 1 else "final11"
 FINAL = BASE / RESULTS
-EXAMPLES = Path("/home/liran/Projects/PaintCheck_ML/examples")
-TAGS = {
-    "junction": "10_input_junction_zoom19.png",
-    "boulevard": "17_input_boulevard_zoom20.png",
-}
+EXAMPLES = REPO / "examples"
 SUFFIXES = ["_roads_only.png", "_paint_overlay.png", "_no_paint.png"]
 LABELS = ["input", "roads_only", "paint_overlay", "no_paint"]
+
+
+def discover():
+    """(tag, stem) for every <FINAL>/<tag>/*_roadmask.png."""
+    if not FINAL.is_dir():
+        raise SystemExit(f"MISSING results dir: {FINAL}")
+    scenes = []
+    for d in sorted(p for p in FINAL.iterdir() if p.is_dir()):
+        for f in sorted(d.glob("*_roadmask.png")):
+            scenes.append((d.name, f.name[: -len("_roadmask.png")]))
+    if not scenes:
+        raise SystemExit(f"no *_roadmask.png under {FINAL}")
+    return scenes
 
 
 def fit(img, cw, ch):
@@ -50,8 +61,11 @@ def find(tag, suffix):
 
 
 def main():
-    for tag, inp_name in TAGS.items():
-        inp = cv2.imread(str(EXAMPLES / inp_name), cv2.IMREAD_COLOR)
+    for tag, stem in discover():
+        inp_path = EXAMPLES / f"{stem}.png"
+        if not inp_path.exists():
+            inp_path = REPO / f"{stem}.png"
+        inp = cv2.imread(str(inp_path), cv2.IMREAD_COLOR)
         roads = find(tag, SUFFIXES[0])
         ref = roads if roads is not None else inp
         if ref is None:

@@ -108,10 +108,10 @@ $PY make_montage.py && $PY verify_inpaint.py
 ## Evidence index
 - `evidence_junction.png`, `evidence_boulevard.png` — 2×2 input / roads_only / paint_overlay / no_paint
 - `verify/*_inpaint_zoom.png` — 4× zoom of busiest paint areas after inpainting
-- `out/final20/junction/`, `out/final20/boulevard/` — final v20 outputs (`_roadmask, _roads_only,
+- `out/final21/junction/`, `out/final21/boulevard/` — final v21 outputs (`_roadmask, _roads_only,
   _paintmask, _paint_overlay, _paint_only, _no_paint`); base v18 masks in `out/final18/`
 - `out/eval/junction_eval.png`, `out/eval/boulevard_eval.png` — hit / missed / suspect-FP overlays
-  for the final evaluation (`eval_paint.py final20`)
+  for the final evaluation (`eval_paint.py final21`)
 - `scales/` no longer needed at runtime (auto-scale reproduces it); earlier scale sweep used 6 scales × 2 scenes.
 
 ## Learned refinement (v19-v20) — FINAL
@@ -128,3 +128,10 @@ $PY make_montage.py && $PY verify_inpaint.py
 - **Conclusion:** target **≥90% recall met on BOTH scenes** with no FP increase; classical gates
   (v18) + one tiny learned patch classifier (17×17 RGB, 2 conv layers, self-bootstrapped labels,
   no manual annotation, no per-photo constants).
+
+## v21 — precision trim (user-requested focus)
+`precision_trim` added after vehicle veto: support = strong core; drop comps with support-fraction
+< 0.25 unless line-shaped (aspect>6 / fill<0.35); halo capped at 3px around the core.
+- junction: dropped 34 comps / 1506 px + halo 6685 px → red_px 34430→26406 (−23%), recall 93.6% (−0.1), precision_c 53.0→59.4
+- boulevard: dropped 75 comps / 1305 px + halo 6335 px → red 36694→29459 (−20%), recall 96.2% (−1.7), precision_c 47.6→52.7
+CNN refiner re-run on the trimmed base (accepted 2084 / 1610 px). Final outputs = `out/final21/`.

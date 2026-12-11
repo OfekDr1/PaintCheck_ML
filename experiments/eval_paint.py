@@ -8,18 +8,27 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-REPO = Path("/home/liran/Projects/PaintCheck_ML")
-EXP = Path("/home/liran/Projects/PaintCheck_ML")  # unused, kept for clarity
-BASE = Path(__file__).resolve().parent / "out"
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO = SCRIPT_DIR.parent
+BASE = SCRIPT_DIR / "out"
 OUT = BASE / "eval"
 OUT.mkdir(parents=True, exist_ok=True)
 
-SCENES = [
-    ("junction", "10_input_junction_zoom19"),
-    ("boulevard", "17_input_boulevard_zoom20"),
-]
-
 RESULTS = sys.argv[1] if len(sys.argv) > 1 else "final6"
+
+
+def discover():
+    """(tag, stem) for every <RESULTS>/<tag>/*_roadmask.png."""
+    root = BASE / RESULTS
+    if not root.is_dir():
+        raise SystemExit(f"MISSING results dir: {root}")
+    scenes = []
+    for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        for f in sorted(d.glob("*_roadmask.png")):
+            scenes.append((d.name, f.name[: -len("_roadmask.png")]))
+    if not scenes:
+        raise SystemExit(f"no *_roadmask.png under {root}")
+    return scenes
 
 
 def load_mask(path, shape):
@@ -70,6 +79,8 @@ def thin_components(cand, diag, gray, road_p50):
 
 def run(tag, stem):
     img_path = REPO / "examples" / f"{stem}.png"
+    if not img_path.exists():
+        img_path = REPO / f"{stem}.png"
     img = cv2.imread(str(img_path), cv2.IMREAD_COLOR)
     if img is None:
         raise SystemExit(f"MISSING: {img_path}")
@@ -136,7 +147,7 @@ def run(tag, stem):
 
 
 if __name__ == "__main__":
-    rows = [run(t, s) for t, s in SCENES]
+    rows = [run(t, s) for t, s in discover()]
     print("\n| scene | C px | paint px | recall% | precision_c% | paint/road% |")
     print("|---|---|---|---|---|---|")
     for r in rows:
