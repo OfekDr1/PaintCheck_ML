@@ -60,3 +60,11 @@ v21 replaces the per-image classical calibration above with a learned + adaptive
 | 33_evidence_montage_v21_boulevard.png | EVIDENCE MONTAGE (boulevard) - 2x2 panel: input / roads / paint overlay / no-paint. |
 | 34_eval_audit_v21_junction.png | EVAL AUDIT (junction) - green = detected, yellow = missed, red = suspect FP. |
 | 35_eval_audit_v21_boulevard.png | EVAL AUDIT (boulevard) - green = detected, yellow = missed, red = suspect FP. |
+
+## v21 on three new scenes (36-62)
+
+Same pipeline version as 24-35 (**auto-scale road extraction** + **adaptive paint gates** + **LaMa inpainting** + **self-bootstrapped CNN refinement** + **precision trim**), run unchanged on three new screenshots. Each scene's block is `input, roadmask, roads_only, paintmask, paint_overlay, paint_only, no_paint, evidence, eval audit`.
+
+- **scene3** (`screenshot-2026-12-11_13-32-25`, files **36-44**, scale 1.0, paint/road 21.81%): recall **96.6%**, precision_c **50.9%**, red **40,905 px = 10.71% road**.
+- **scene4** (`screenshot-2026-12-11_13-33-03`, files **45-53**, scale 1.0, paint/road 8.80%): recall **76.1%**, precision_c **74.6%**, red **6,669 px = 2.24% road**.
+- **scene5** (`screenshot-2026-12-11_13-33-21`, files **54-62**, scale 0.5, paint/road 13.83%): recall **89.6%**, precision_c **70.2%**, red **10,021 px = 4.12% road**.
