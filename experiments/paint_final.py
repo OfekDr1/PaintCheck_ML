@@ -1,0 +1,300 @@
+"""Paint detection on the road surface + inpainting.
+
+Usage:
+    python paint_final.py <image> <outdir> [--inpaint lama|telea]
+
+Runs road_auto2.py for the road mask, finds painted markings with adaptive
+gates (grayscale tophat + local background), cleans the artifacts, inpaints
+with LaMa (default) or TELEA, and writes _paintmask, _paint_overlay,
+_paint_only and _no_paint.
+"""
+import argparse
+import subprocess
+import sys
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+ROAD_SCRIPT = SCRIPT_DIR / "road_auto2.py"
+CYAN = (255, 255, 0)
+
+
+def odd(v, lo=3):
+    v = int(round(v))
+    v = max(v, lo)
+    return v if v % 2 else v + 1
+
+
+def pct(arr, p):
+    return float(np.percentile(arr, p)) if arr.size else 0.0
+
+
+def comp_stats(mask):
+    return cv2.connectedComponentsWithStats((mask > 0).astype(np.uint8), connectivity=8)
+
+
+def drop_small(mask, min_area):
+    n, labels, stats, _ = comp_stats(mask)
+    out = np.zeros_like(mask)
+    for i in range(1, n):
+        if stats[i, cv2.CC_STAT_AREA] >= min_area:
+            out[labels == i] = 255
+    return out
+
+
+def drop_cars(mask, diag):
+    n, labels, stats, _ = comp_stats(mask)
+    out = np.zeros_like(mask)
+    amin = max(300.0, (0.012 * diag) ** 2)
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        aspect = max(w, h) / max(1, min(w, h))
+        fill = area / float(w * h)
+        if area < amin and aspect < 2.2 and fill > 0.5:
+            continue
+        out[labels == i] = 255
+    return out
+
+
+def hysteresis(strong, weak):
+    seed = strong > 0
+    n, labels, _, _ = comp_stats(cv2.bitwise_or(strong, weak))
+    keep = np.zeros_like(strong)
+    if n <= 1:
+        return keep
+    keep_ids = np.unique(labels[seed])
+    for i in keep_ids:
+        if i != 0:
+            keep[labels == i] = 255
+    return keep
+
+
+def edge_filter(mask, band):
+    n, labels, stats, _ = comp_stats(mask)
+    out = np.zeros_like(mask)
+    for i in range(1, n):
+        area = stats[i, cv2.CC_STAT_AREA]
+        sel = labels == i
+        band_mean = float(band[sel].mean()) if band[sel].size else 0.0
+        if area < 2000 and band_mean > 0.7:
+            continue
+        out[sel] = 255
+    return out
+
+
+def shape_prior(mask, diag):
+    m = (mask > 0).astype(np.uint8)
+    dist = cv2.distanceTransform(m, cv2.DIST_L2, 5)
+    n, labels, stats, _ = comp_stats(mask)
+    out = np.zeros_like(mask)
+    max_area = 0.002 * diag * diag
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        sel = labels == i
+        aspect = max(w, h) / max(1, min(w, h))
+        fill = area / float(w * h)
+        maxd = float(dist[sel].max())
+        if (aspect < 2.5 and fill > 0.40 and area < max_area) or maxd > 0.008 * diag:
+            continue
+        if fill > 0.70 and maxd > 0.0025 * diag and aspect < 4.0:
+            continue
+        out[sel] = 255
+    return out
+
+
+def run_road(img_path, outdir):
+    subprocess.run(
+        [sys.executable, str(ROAD_SCRIPT), str(img_path), str(outdir)], check=True
+    )
+    stem = Path(img_path).stem
+    return outdir / f"{stem}_roadmask.png", outdir / f"{stem}_roads_only.png"
+
+
+def gates(img, road):
+    """Return (strong, weak, thresholds dict) from the adaptive gates."""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    sat = hsv[:, :, 1]
+    h, w = gray.shape
+    diag = float(np.hypot(h, w))
+
+    tophat = cv2.morphologyEx(
+        gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
+    )
+    on = road > 0
+    g = gray[on]
+    t = tophat[on]
+    s = sat[on]
+    gray_p50, gray_p90, gray_p99 = pct(g, 50), pct(g, 90), pct(g, 99)
+    top_p75, top_p90 = pct(t, 75), pct(t, 90)
+    sat_p60, sat_p85, sat_p90, sat_p95 = pct(s, 60), pct(s, 85), pct(s, 90), pct(s, 95)
+
+    gray_thr = gray_p50 + 0.25 * (gray_p99 - gray_p50)
+    tophat_thr = max(10.0, 0.22 * top_p90)
+    sat_thr = sat_p90
+
+    strong_raw = (tophat > tophat_thr) & (gray > gray_thr) & (sat < sat_thr) & on
+
+    valid = (strong_raw == 0).astype(np.float32)
+    num = cv2.GaussianBlur(gray.astype(np.float32) * valid, (31, 31), 0)
+    den = cv2.GaussianBlur(valid, (31, 31), 0)
+    bg = num / np.maximum(den, 1e-3)
+    bg[den < 0.05] = gray_p50
+    strong = strong_raw & (gray > 1.10 * bg)
+
+    band = on & ~cv2.erode(
+        road, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (odd(0.004 * diag),) * 2)
+    ).astype(bool)
+    weak_raw = (
+        (tophat > max(6.0, 0.45 * tophat_thr))
+        & (gray > gray_p50 + 0.10 * (gray_p99 - gray_p50))
+        & (sat < sat_p95)
+        & on
+        & ~band
+    )
+    weak = weak_raw & (gray > 1.05 * bg)
+
+    thr = dict(
+        gray_p50=gray_p50, gray_p90=gray_p90, gray_p99=gray_p99,
+        top_p75=top_p75, top_p90=top_p90,
+        sat_p60=sat_p60, sat_p85=sat_p85, sat_p90=sat_p90, sat_p95=sat_p95,
+        gray_thr=gray_thr, tophat_thr=tophat_thr, sat_thr=sat_thr,
+        diag=diag, band=band, valid=valid,
+    )
+    return strong.astype(np.uint8) * 255, weak.astype(np.uint8) * 255, thr
+
+
+def inpaint(img, mask, method):
+    h, w = img.shape[:2]
+    if method == "lama":
+        try:
+            from PIL import Image
+            from simple_lama_inpainting import SimpleLama
+
+            lama = SimpleLama()
+            rgb = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)
+            out = np.array(lama(Image.fromarray(rgb), Image.fromarray(mask)))[..., :3]
+            if out.shape[:2] != (h, w):
+                out = cv2.resize(out, (w, h), interpolation=cv2.INTER_LINEAR)
+            return cv2.cvtColor(out, cv2.COLOR_RGB2BGR), "lama"
+        except Exception as exc:  # noqa: BLE001
+            print(f"[paint_final] LaMa unavailable/failed ({exc}); using TELEA r5")
+    out = cv2.inpaint(img, mask, 5, cv2.INPAINT_TELEA)
+    return out, "telea (r=5)"
+
+
+def redetect(img, road, thr, valid):
+    """Re-apply the pass-1 strong gates to img, keeping bg validity from the original."""
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    sat = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)[:, :, 1]
+    tophat = cv2.morphologyEx(
+        gray, cv2.MORPH_TOPHAT, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))
+    )
+    num = cv2.GaussianBlur(gray.astype(np.float32) * valid, (31, 31), 0)
+    den = cv2.GaussianBlur(valid, (31, 31), 0)
+    bg = num / np.maximum(den, 1e-3)
+    bg[den < 0.05] = thr["gray_p50"]
+    m = (
+        (tophat > thr["tophat_thr"])
+        & (gray > thr["gray_thr"])
+        & (sat < thr["sat_thr"])
+        & (gray > 1.10 * bg)
+        & (road > 0)
+    )
+    return m.astype(np.uint8) * 255
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("image")
+    ap.add_argument("outdir")
+    ap.add_argument("--inpaint", choices=["lama", "telea"], default="lama")
+    args = ap.parse_args()
+
+    img_path = Path(args.image)
+    outdir = Path(args.outdir)
+    outdir.mkdir(parents=True, exist_ok=True)
+    stem = img_path.stem
+
+    mask_path, roads_path = run_road(img_path, outdir)
+    img = cv2.imread(str(img_path), cv2.IMREAD_COLOR)
+    road = cv2.imread(str(mask_path), cv2.IMREAD_GRAYSCALE)
+    if img is None or road is None:
+        sys.exit("cannot read image or road mask")
+    if road.shape[:2] != img.shape[:2]:
+        road = cv2.resize(road, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
+    assert road.shape[:2] == img.shape[:2]
+
+    strong, weak, thr = gates(img, road)
+    diag = thr["diag"]
+    print(f"gates: gray p50/p90/p99 = {thr['gray_p50']:.1f}/{thr['gray_p90']:.1f}/{thr['gray_p99']:.1f}")
+    print(f"gates: tophat p75/p90 = {thr['top_p75']:.1f}/{thr['top_p90']:.1f}")
+    print(f"gates: sat p60/p85/p90/p95 = {thr['sat_p60']:.0f}/{thr['sat_p85']:.0f}/"
+          f"{thr['sat_p90']:.0f}/{thr['sat_p95']:.0f}")
+    print(f"thr: gray {thr['gray_thr']:.1f}  tophat {thr['tophat_thr']:.1f}  sat {thr['sat_thr']:.0f}")
+    print(f"strong_raw+local: {int((strong > 0).sum())} px  weak: {int((weak > 0).sum())} px")
+
+    strong = drop_small(strong, max(8, int(2e-6 * diag * diag)))
+    strong = drop_cars(strong, diag)
+    print(f"after min-area+car filter: {int((strong > 0).sum())} px")
+
+    paint = hysteresis(strong, weak)
+    paint = edge_filter(paint, thr["band"])
+    paint = shape_prior(paint, diag)
+    print(f"after hysteresis+edge+shape: {int((paint > 0).sum())} px")
+
+    road_area = int((road > 0).sum())
+    cover_img = 100.0 * int((paint > 0).sum()) / paint.size
+    cover_road = 100.0 * int((paint > 0).sum()) / max(1, road_area)
+    print(f"coverage: {cover_img:.4f}% image  {cover_road:.2f}% road")
+
+    roads = cv2.imread(str(roads_path), cv2.IMREAD_COLOR)
+    if roads is None:
+        roads = img.copy()
+    if roads.shape[:2] != img.shape[:2]:
+        roads = cv2.resize(roads, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
+
+    dil = cv2.dilate(
+        paint, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (odd(0.0015 * diag),) * 2)
+    )
+    no_paint, used = inpaint(roads, dil, args.inpaint)
+    print(f"inpaint method: {used}")
+    cv2.imwrite(str(outdir / f"{stem}_no_paint_pass1.png"), no_paint)
+
+    min_area = max(8, int(2e-6 * diag * diag))
+    max_passes = 3
+    resid = np.zeros_like(paint)
+    passes_used = 1
+    for k in range(1, max_passes + 1):
+        resid = redetect(no_paint, road, thr, thr["valid"])
+        resid = drop_small(resid, min_area)
+        resid = drop_cars(resid, diag)
+        resid = shape_prior(resid, diag)
+        r_px = int((resid > 0).sum())
+        r_pct = 100.0 * r_px / max(1, road_area)
+        print(f"residual pass{k}: {r_px} px  {r_pct:.4f}% road")
+        if r_px == 0 or r_pct < 0.5 or k == max_passes:
+            break
+        res_dil = cv2.dilate(
+            resid, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (odd(0.0015 * diag),) * 2)
+        )
+        no_paint, used_k = inpaint(no_paint, res_dil, args.inpaint)
+        print(f"residual inpaint method pass{k + 1}: {used_k}")
+        passes_used = k + 1
+    print(f"passes used: {passes_used}")
+    cv2.imwrite(str(outdir / f"{stem}_residualmask.png"), resid)
+
+    cv2.imwrite(str(outdir / f"{stem}_paintmask.png"), paint)
+
+    overlay = roads.copy()
+    sel = paint > 0
+    overlay[sel] = (0.6 * np.array(CYAN) + 0.4 * roads[sel].astype(np.float32)).astype(np.uint8)
+    cv2.imwrite(str(outdir / f"{stem}_paint_overlay.png"), overlay)
+    cv2.imwrite(str(outdir / f"{stem}_paint_only.png"), cv2.bitwise_and(roads, roads, mask=paint))
+    cv2.imwrite(str(outdir / f"{stem}_no_paint.png"), no_paint)
+
+
+if __name__ == "__main__":
+    main()
