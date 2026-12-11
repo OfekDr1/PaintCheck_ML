@@ -1,6 +1,6 @@
 """Attribute C-missed pixels to the first blocking stage of paint_final.
 
-Masks are read from <script>/out/<RESULTS> (RESULTS argv[1], default 'final11');
+Masks are read from <script>/out/<RESULTS> (RESULTS argv[1], default 'final15');
 writes only under <script>/out/attrib/.
 Constants/conditions are copied inline from paint_final.py (gates, filters) and
 eval_paint.py (C, thin filter) so the numbers match those scripts exactly.
@@ -13,7 +13,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 REPO = SCRIPT_DIR.parent
-RESULTS = sys.argv[1] if len(sys.argv) > 1 else "final11"
+RESULTS = sys.argv[1] if len(sys.argv) > 1 else "final15"
 MASKS = SCRIPT_DIR / "out" / RESULTS
 OUT = SCRIPT_DIR / "out" / "attrib"
 OUT.mkdir(parents=True, exist_ok=True)
@@ -72,27 +72,37 @@ def drop_cars(mask, diag, gray, road_p50):
     return out
 
 
-def hysteresis(strong, weak):
+def hysteresis(strong, weak, diag):
     seed = strong > 0
-    n, labels, _, _ = cstats(cv2.bitwise_or(strong, weak))
+    union = cv2.bitwise_or(strong, weak)
+    n, labels, stats, _ = cstats(union)
+    dist = cv2.distanceTransform((union > 0).astype(np.uint8), cv2.DIST_L2, 5)
     keep = np.zeros_like(strong)
     if n <= 1:
         return keep
-    keep_ids = np.unique(labels[seed])
-    for i in keep_ids:
-        if i != 0:
+    keep_ids = set(np.unique(labels[seed]).tolist())
+    for i in range(1, n):
+        if i in keep_ids:
             keep[labels == i] = 255
+            continue
+        x, y, w, h, area = stats[i]
+        sel = labels == i
+        aspect = max(w, h) / max(1, min(w, h))
+        fill = area / float(w * h)
+        maxd = float(dist[sel].max()) if area else 0.0
+        if aspect > 4.0 or (fill < 0.5 and maxd < 0.003 * diag):
+            keep[sel] = 255
     return keep
 
 
-def edge_filter(mask, band):
+def edge_filter(mask, band, diag):
     n, labels, stats, _ = cstats(mask)
     out = np.zeros_like(mask)
     for i in range(1, n):
         area = stats[i, cv2.CC_STAT_AREA]
         sel = labels == i
         band_mean = float(band[sel].mean()) if band[sel].size else 0.0
-        if area < 2000 and band_mean > 0.7:
+        if area < 0.001 * diag * diag and band_mean > 0.85:
             continue
         out[sel] = 255
     return out
@@ -234,8 +244,8 @@ def run(tag, stem):
 
     p75_gray = float(np.percentile(gray[on], 75))
     bright_zone = bg > p75_gray
-    candB = ((tophat > max(14.0, 0.5 * tophat_thr)) & (gray > p75_gray)
-             & (sat < sat_thr) & on & bright_zone & (gray > 1.02 * bg))
+    candB = ((tophat > max(10.0, 0.4 * tophat_thr)) & (gray > p75_gray)
+             & (sat < sat_thr) & on & bright_zone & (gray > 1.005 * bg))
 
     nB, lblB, stB, _ = cstats(candB)
     keepB = np.zeros(nB, bool)
@@ -277,7 +287,7 @@ def run(tag, stem):
         keep2[i] = not (150 <= area < amin and aspect < 2.2 and fill > 0.5
                         and has_shadow(lab2 == i, gray, road_p50))
 
-    paint_h = hysteresis(strong1, weak * 255)
+    paint_h = hysteresis(strong1, weak * 255, diag)
     nE, labE, stE, _ = cstats(paint_h)
     keepE = np.zeros(nE, bool)
     keepE[0] = True
@@ -285,9 +295,9 @@ def run(tag, stem):
         area = stE[i, cv2.CC_STAT_AREA]
         sel = labE == i
         bm = float(band[sel].mean()) if band[sel].size else 0.0
-        keepE[i] = not (area < 2000 and bm > 0.7)
+        keepE[i] = not (area < 0.001 * diag * diag and bm > 0.85)
 
-    paint_e = edge_filter(paint_h, band)
+    paint_e = edge_filter(paint_h, band, diag)
     paint_c = curb_band_filter(paint_e, band, diag)
     nCb, labCb, stCb, _ = cstats(paint_c)
     distCb = cv2.distanceTransform((paint_c > 0).astype(np.uint8), cv2.DIST_L2, 5)
