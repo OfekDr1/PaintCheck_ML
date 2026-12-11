@@ -71,7 +71,8 @@ Junction's last ~2.5% sits at the **tophat noise floor** (tophat 6–7 is asphal
 Pushing there explodes false positives rather than finding paint — the v14 experiment proved it:
 a metal-glare veto misfired on sunlit asphalt and junction **dropped to 77.2%**. Going beyond this
 classical ceiling needs the project's trained model, not more hand-tuned gates. v18 confirmed
-the plateau: three simultaneous relaxations moved the junction only +0.1%.
+the plateau: three simultaneous relaxations moved the junction only +0.1%. This plateau was
+superseded by the learned refinement — see **Learned refinement (v19-v20) — FINAL** below.
 
 ## Inpainting
 Benchmark (16 synthetic 24×24 asphalt holes, ground truth known):
@@ -97,12 +98,33 @@ export PYTHONPATH=$HOME/paintcheck_exp/lama_libs
 PY=/home/liran/Projects/PaintCheck_ML/.venv/bin/python
 $PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png  out/final18/junction   [--inpaint telea]
 $PY paint_final.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final18/boulevard  [--inpaint telea]
+# learned refinement (v20), then evaluate against the final outputs
+PYTHONPATH=lama_libs python refine_cnn.py /home/liran/Projects/PaintCheck_ML/examples/10_input_junction_zoom19.png out/final20/junction
+PYTHONPATH=lama_libs python refine_cnn.py /home/liran/Projects/PaintCheck_ML/examples/17_input_boulevard_zoom20.png out/final20/boulevard
+$PY eval_paint.py final20
 $PY make_montage.py && $PY verify_inpaint.py
 ```
 
 ## Evidence index
 - `evidence_junction.png`, `evidence_boulevard.png` — 2×2 input / roads_only / paint_overlay / no_paint
 - `verify/*_inpaint_zoom.png` — 4× zoom of busiest paint areas after inpainting
-- `out/final18/junction/`, `out/final18/boulevard/` — `_roadmask, _roads_only, _paintmask,
-  _paint_overlay, _paint_only, _no_paint_pass1, _no_paint, _residualmask` (final v18 masks)
+- `out/final20/junction/`, `out/final20/boulevard/` — final v20 outputs (`_roadmask, _roads_only,
+  _paintmask, _paint_overlay, _paint_only, _no_paint`); base v18 masks in `out/final18/`
+- `out/eval/junction_eval.png`, `out/eval/boulevard_eval.png` — hit / missed / suspect-FP overlays
+  for the final evaluation (`eval_paint.py final20`)
 - `scales/` no longer needed at runtime (auto-scale reproduces it); earlier scale sweep used 6 scales × 2 scenes.
+
+## Learned refinement (v19-v20) — FINAL
+- **v19 circular bootstrap** (negatives outside C only): train acc ~60–70%, accepted **3 / 0 px** —
+  null result. Diagnosis: no labels exist for "bright thin non-paint inside C" from outside-C
+  negatives; the model can only learn C's own boundary.
+- **v20 LaMa-reconstruction bootstrap** (junk = strong-gate detections that SURVIVE on the inpainted
+  no-paint image, minus dilated paintmask): junk **4361 px** junction / **1210 px** boulevard;
+  4 epochs, train acc ~74%; yellow→accepted: junction **4584→1982 px** (90 comps),
+  boulevard **2494→1795 px** (159 comps).
+- **FINAL results** (`eval final20`): junction recall **93.7%** / precision_c **53.0**, boulevard
+  recall **97.9%** / precision_c **47.6**; red_px **UNCHANGED** vs final18 (**34430 / 36694**) —
+  zero new false positives; all recovered pixels came from inside C.
+- **Conclusion:** target **≥90% recall met on BOTH scenes** with no FP increase; classical gates
+  (v18) + one tiny learned patch classifier (17×17 RGB, 2 conv layers, self-bootstrapped labels,
+  no manual annotation, no per-photo constants).
