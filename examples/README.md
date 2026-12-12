@@ -68,3 +68,19 @@ Same pipeline version as 24-35 (**auto-scale road extraction** + **adaptive pain
 - **scene3** (`screenshot-2026-12-11_13-32-25`, files **36-44**, scale 1.0, paint/road 21.81%): recall **96.6%**, precision_c **50.9%**, red **40,905 px = 10.71% road**.
 - **scene4** (`screenshot-2026-12-11_13-33-03`, files **45-53**, scale 1.0, paint/road 8.80%): recall **76.1%**, precision_c **74.6%**, red **6,669 px = 2.24% road**.
 - **scene5** (`screenshot-2026-12-11_13-33-21`, files **54-62**, scale 0.5, paint/road 13.83%): recall **89.6%**, precision_c **70.2%**, red **10,021 px = 4.12% road**.
+
+## Simple brightness-only experiment (63-66)
+
+Ablation demo, **not** the pipeline. `experiments/paint_simple.py` flags a road pixel iff it is simply **brighter than that image's asphalt median** (grayscale, `margin=0`) — no width/saturation/TP gates, no CNN, no trimming, no inpainting. Road mask and `roads_only` base are reused from the v21 `final21` outputs so only the paint decision changes.
+
+| File | What it is |
+|---|---|
+| 63_simple_brightness_overlay_junction.png | CYAN OVERLAY (junction) - every road pixel brighter than the asphalt median. |
+| 64_simple_brightness_overlay_boulevard.png | CYAN OVERLAY (boulevard) - same rule. |
+| 65_simple_brightness_mask_junction.png | PAINT MASK (junction) - white = flagged. |
+| 66_simple_brightness_mask_boulevard.png | PAINT MASK (boulevard) - white = flagged. |
+
+- **junction**: asphalt median gray **98.0**, flagged **201,631 px = 47.75% of road** (12.99% of image).
+- **boulevard**: asphalt median gray **118.0**, flagged **179,676 px = 47.18% of road** (11.89% of image).
+
+For context v21 reports paint/road of **15.4% / 16.3%** on these two scenes, so brightness alone over-flags roughly **3x** — it cannot separate pale asphalt, lane markings and sun glint from real paint. Kept as the baseline the v21 stack is measured against.
