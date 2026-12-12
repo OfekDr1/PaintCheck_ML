@@ -44,15 +44,15 @@ The paint gates are constants at the top of `paint_remove.py`: `TP_DELTA 22`, `G
 
 ## v21 pipeline results (24-35)
 
-v21 replaces the per-image classical calibration above with a learned + adaptive stack: **auto-scale road extraction** (tile-level scale search picks the road scale per image instead of a hard-coded 1.25) + **adaptive paint gates** (TP/gray/saturation gates fit per scene rather than fixed constants) + **LaMa inpainting** for the paint-free base + **self-bootstrapped CNN refinement** (a small CNN bootstrapped from the adaptive-gate masks, then retrained on its own high-confidence output) + **precision trim** (final precision pass that drops low-confidence residual paint). Evaluated against the vehicle-free candidate set: **junction recall 93.6%**, **boulevard 96.2%**, with **FP mass −23% / −20% vs v20**. These results **supersede the classical results in 13-23**, which are kept only as evidence of the transfer failure.
+v21 replaces the per-image classical calibration above with a learned + adaptive stack: **auto-scale road extraction** (tile-level scale search picks the road scale per image instead of a hard-coded 1.25) + **adaptive paint gates** (TP/gray/saturation gates fit per scene rather than fixed constants) + **LaMa inpainting** for the paint-free base + **precision trim** (final precision pass that drops low-confidence residual paint). Evaluated against the vehicle-free candidate set: **junction recall 88.5% / precision_c 58.1%**, **boulevard recall 91.5% / precision_c 51.4%**. These results **supersede the classical results in 13-23**, which are kept only as evidence of the transfer failure. CNN refinement retired — final classical pipeline; numbers below are the final configuration.
 
 | File | What it is |
 |---|---|
-| 24_paintmask_v21_junction.png | PAINT MASK (junction) - v21 adaptive gates + bootstrapped CNN + precision trim. |
+| 24_paintmask_v21_junction.png | PAINT MASK (junction) - v21 adaptive gates + precision trim (no CNN). |
 | 25_paint_overlay_v21_junction.png | CYAN OVERLAY (junction) - v21 paint drawn over the input. |
 | 26_paint_only_v21_junction.png | PAINT-ONLY (junction) - v21 paint pixels on black. |
 | 27_no_paint_lama_v21_junction.png | INPAINTED PAINT-FREE BASE (junction) - LaMa removal of the v21 mask. |
-| 28_paintmask_v21_boulevard.png | PAINT MASK (boulevard) - v21 adaptive gates + bootstrapped CNN + precision trim. |
+| 28_paintmask_v21_boulevard.png | PAINT MASK (boulevard) - v21 adaptive gates + precision trim (no CNN). |
 | 29_paint_overlay_v21_boulevard.png | CYAN OVERLAY (boulevard) - v21 paint drawn over the input. |
 | 30_paint_only_v21_boulevard.png | PAINT-ONLY (boulevard) - v21 paint pixels on black. |
 | 31_no_paint_lama_v21_boulevard.png | INPAINTED PAINT-FREE BASE (boulevard) - LaMa removal of the v21 mask. |
@@ -63,11 +63,11 @@ v21 replaces the per-image classical calibration above with a learned + adaptive
 
 ## v21 on three new scenes (36-62)
 
-Same pipeline version as 24-35 (**auto-scale road extraction** + **adaptive paint gates** + **LaMa inpainting** + **self-bootstrapped CNN refinement** + **precision trim**), run unchanged on three new screenshots. Each scene's block is `input, roadmask, roads_only, paintmask, paint_overlay, paint_only, no_paint, evidence, eval audit`.
+Same pipeline version as 24-35 (**auto-scale road extraction** + **adaptive paint gates** + **LaMa inpainting** + **precision trim**, CNN refinement retired), run unchanged on three new screenshots. Each scene's block is `input, roadmask, roads_only, paintmask, paint_overlay, paint_only, no_paint, evidence, eval audit`.
 
-- **scene3** (`screenshot-2026-12-11_13-32-25`, files **36-44**, scale 1.0, paint/road 21.81%): recall **96.6%**, precision_c **50.9%**, red **40,905 px = 10.71% road**.
-- **scene4** (`screenshot-2026-12-11_13-33-03`, files **45-53**, scale 1.0, paint/road 8.80%): recall **76.1%**, precision_c **74.6%**, red **6,669 px = 2.24% road**.
-- **scene5** (`screenshot-2026-12-11_13-33-21`, files **54-62**, scale 0.5, paint/road 13.83%): recall **89.6%**, precision_c **70.2%**, red **10,021 px = 4.12% road**.
+- **scene3** (`screenshot-2026-12-11_13-32-25`, files **36-44**, scale 1.0, paint/road 21.40%): recall **93.0%**, precision_c **50.0%**, red **40,905 px = 10.71% road**.
+- **scene4** (`screenshot-2026-12-11_13-33-03`, files **45-53**, scale 1.0, paint/road 8.69%): recall **74.8%**, precision_c **74.2%**, red **6,669 px = 2.24% road**.
+- **scene5** (`screenshot-2026-12-11_13-33-21`, files **54-62**, scale 0.5, paint/road 12.25%): recall **75.0%**, precision_c **66.3%**, red **10,021 px = 4.12% road**.
 
 ## Simple brightness-only experiment (63-66)
 
