@@ -135,3 +135,13 @@ $PY make_montage.py && $PY verify_inpaint.py
 - junction: dropped 34 comps / 1506 px + halo 6685 px → red_px 34430→26406 (−23%), recall 93.6% (−0.1), precision_c 53.0→59.4
 - boulevard: dropped 75 comps / 1305 px + halo 6335 px → red 36694→29459 (−20%), recall 96.2% (−1.7), precision_c 47.6→52.7
 CNN refiner re-run on the trimmed base (accepted 2084 / 1610 px). Final outputs = `out/final21/`.
+
+## Final configuration — CNN retired
+Per user decision the CNN refinement step is **removed from the pipeline** (learning branch kept in
+this report as history only). Final logic in `paint_final.py`:
+
+auto-scale roads → adaptive gates (top-15% brightness ticket) → shape / shadow / curb / edge filters
+→ carve-out recovery → precision trim → LaMa inpainting.
+
+Recall therefore returns to the classical level — junction **~88–89%**, boulevard **~92–93%**
+(to be measured in the refresh run). The v19/v20 sections above remain as history.
