@@ -84,3 +84,23 @@ Ablation demo, **not** the pipeline. `experiments/paint_simple.py` flags a road 
 - **boulevard**: asphalt median gray **118.0**, flagged **179,676 px = 47.18% of road** (11.89% of image).
 
 For context v21 reports paint/road of **15.4% / 16.3%** on these two scenes, so brightness alone over-flags roughly **3x** — it cannot separate pale asphalt, lane markings and sun glint from real paint. Kept as the baseline the v21 stack is measured against.
+
+## Brightness-bar ablation p90/p80 (67-68)
+
+`paint_final.py --gray-pct` makes the brightness gate tunable (default 85 = top 15% brightest road pixels). Two settings run against the unchanged **p85** eval yardstick `C` (`eval_paint.py final22_p90 / final22_p80`), no CNN, LaMa requested but unavailable in this env so inpainting fell back to TELEA r5 (inpaint does not affect these numbers — painted px are measured pre-inpaint).
+
+| File | What it is |
+|---|---|
+| 67_p90_top10pct_overlay_junction.png | CYAN OVERLAY (junction) - `--gray-pct 90`, top 10% brightness bar. |
+| 68_p90_top10pct_overlay_boulevard.png | CYAN OVERLAY (boulevard) - `--gray-pct 90`, top 10% brightness bar. |
+
+| scene | pct | gray_thr | paint/road% | recall% | precision_c% | red px |
+|---|---|---|---|---|---|---|
+| junction | 90 | 138.0 | 13.24 | 83.7 | 62.0 | 21,254 |
+| junction | 85 (final21) | 130.0 | 15.4 | **93.6** | - | **26,406** |
+| junction | 80 | 122.0 | 15.93 | 87.8 | 54.0 | 30,912 |
+| boulevard | 90 | 146.0 | 12.54 | 73.4 | 52.4 | 22,746 |
+| boulevard | 85 (final21) | 136.0 | 16.3 | **96.2** | - | **29,459** |
+| boulevard | 80 | 132.0 | 17.45 | 91.3 | 46.8 | 35,348 |
+
+Reading: raising the bar to p90 does cut red (junction -19.5%, boulevard -22.8%) but at a heavy recall cost (-9.9pt / -22.8pt) — it buys precision by dropping real paint. Lowering to p80 is strictly worse on both scenes: red rises past final21 while recall still falls short of it. p85 stays the operating point.
