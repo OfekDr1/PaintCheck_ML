@@ -237,7 +237,7 @@ def run_road(img_path, outdir):
     return outdir / f"{stem}_roadmask.png", outdir / f"{stem}_roads_only.png"
 
 
-def gates(img, road):
+def gates(img, road, gray_pct=85.0):
     """Return (strong, weak, thresholds dict) from the adaptive gates."""
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
@@ -257,7 +257,7 @@ def gates(img, road):
     sat_p60, sat_p85, sat_p90, sat_p95 = pct(s, 60), pct(s, 85), pct(s, 90), pct(s, 95)
     sat_p97 = pct(s, 97)
 
-    gray_thr = pct(gray[road > 0], 85)
+    gray_thr = pct(gray[road > 0], gray_pct)
     tophat_thr = max(7.0, 0.15 * top_p90)
     sat_thr = sat_p95
 
@@ -394,6 +394,7 @@ def main():
     ap.add_argument("image")
     ap.add_argument("outdir")
     ap.add_argument("--inpaint", choices=["lama", "telea"], default="lama")
+    ap.add_argument("--gray-pct", type=float, default=85.0)
     args = ap.parse_args()
 
     img_path = Path(args.image)
@@ -410,13 +411,13 @@ def main():
         road = cv2.resize(road, (img.shape[1], img.shape[0]), interpolation=cv2.INTER_NEAREST)
     assert road.shape[:2] == img.shape[:2]
 
-    strong, weak, thr = gates(img, road)
+    strong, weak, thr = gates(img, road, args.gray_pct)
     diag = thr["diag"]
     print(f"gates: gray p50/p90/p99 = {thr['gray_p50']:.1f}/{thr['gray_p90']:.1f}/{thr['gray_p99']:.1f}")
     print(f"gates: tophat p75/p90 = {thr['top_p75']:.1f}/{thr['top_p90']:.1f}")
     print(f"gates: sat p60/p85/p90/p95 = {thr['sat_p60']:.0f}/{thr['sat_p85']:.0f}/"
           f"{thr['sat_p90']:.0f}/{thr['sat_p95']:.0f}")
-    print(f"thr: gray_p85 {thr['gray_thr']:.1f}  tophat {thr['tophat_thr']:.1f}  "
+    print(f"thr: gray_p{args.gray_pct:g} {thr['gray_thr']:.1f}  tophat {thr['tophat_thr']:.1f}  "
           f"sat_p95 {thr['sat_thr']:.0f}")
     print(f"strong_raw+local: {int((strong > 0).sum())} px  weak: {int((weak > 0).sum())} px")
 
