@@ -58,6 +58,15 @@ TAGS = {
     "scene36": "screenshot-2026-12-13_21-15-50-brave-origin",
     "scene37": "screenshot-2026-12-13_21-16-02-brave-origin",
     "scene38": "screenshot-2026-12-13_21-16-21-brave-origin",
+    "scene39": "screenshot-2026-12-13_22-15-31-brave-origin",
+    "scene40": "screenshot-2026-12-13_22-17-40-brave-origin",
+    "scene41": "screenshot-2026-12-13_22-17-52-brave-origin",
+    "scene42": "screenshot-2026-12-13_22-41-12-brave-origin",
+    "scene43": "screenshot-2026-12-13_22-41-24-brave-origin",
+    "scene44": "screenshot-2026-12-13_22-42-29-brave-origin",
+    "scene45": "screenshot-2026-12-13_22-43-13-brave-origin",
+    "scene46": "screenshot-2026-12-13_22-43-21-brave-origin",
+    "scene47": "screenshot-2026-12-13_22-43-34-brave-origin",
 }
 DEFAULT_TAG = "boulevard"
 
