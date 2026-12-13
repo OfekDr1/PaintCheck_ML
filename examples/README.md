@@ -107,4 +107,4 @@ Reading: raising the bar to p90 does cut red (junction -19.5%, boulevard -22.8%)
 
 ## Threshold comparison grid (69)
 
-3x3 sweep of the brightness-bar cut, one cell per combination: rows = top 20% / 15% / 10% of the brightness bar, columns = scene3 / scene4 / scene5, cyan = pixels classified as paint (`69_threshold_comparison_grid.png`). Top 15% is the selected setting — it keeps scene3 recall at 93.0% versus 70.9% (top 20%) and 88.2% (top 10%) while still trimming false positives.
+5x3 (top 30% to top 10%) sweep of the brightness-bar cut, one cell per combination: rows = top 30% / 25% / 20% / 15% / 10% of the brightness bar, columns = scene3 / scene4 / scene5, cyan = pixels classified as paint (`69_threshold_comparison_grid.png`). Top 15% is the selected setting — it keeps scene3 recall at 93.0% versus 70.9% (top 20%) and 88.2% (top 10%) while still trimming false positives.
