@@ -20,7 +20,7 @@ ANN_DIR = HERE / "annotations"
 DATA_DIR = HERE / "dataset"
 
 CROP = 256          # square crop size in pixels
-STRIDE = 256        # step between crops (256 = no overlap)
+STRIDE = 128        # step between crops (128 = 50% overlap)
 MIN_ROAD_FRAC = 0.2  # skip crops that are mostly not road
 VAL_FRAC = 0.15      # share of pairs moved to the validation split
 SEED = 42            # so the split is the same on every run

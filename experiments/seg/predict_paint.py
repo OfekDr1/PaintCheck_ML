@@ -12,9 +12,10 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+import segmentation_models_pytorch as smp
 import torch
 
-from train_seg import UNet  # same architecture the model was trained with
+from train_seg import IMG_MEAN, IMG_STD  # same normalisation the model saw
 
 HERE = Path(__file__).resolve().parent
 ANN_DIR = HERE / "annotations"
@@ -56,7 +57,9 @@ def predict_tiles(model, roads_rgb):
         batch = np.stack(tiles[start:start + BATCH]).astype(np.float32) / 255.0
         # BGR -> RGB, then NCHW.
         batch = torch.from_numpy(batch[:, :, :, ::-1].copy()).permute(0, 3, 1, 2)
-        out = model(batch).squeeze(1).numpy()
+        for c in range(3):
+            batch[:, c] = (batch[:, c] - IMG_MEAN[c]) / IMG_STD[c]
+        out = torch.sigmoid(model(batch)).squeeze(1).numpy()
         for (row, col), tile_prob in zip(positions[start:start + BATCH], out):
             probs[row:row + TILE, col:col + TILE] = tile_prob
 
@@ -78,7 +81,8 @@ def main():
     stem = roads_path.name[: -len("_roads_only.png")]
 
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
-    model = UNet()
+    model = smp.Unet(encoder_name="resnet34", encoder_weights=None,
+                     in_channels=3, classes=1)
     model.load_state_dict(torch.load(str(RUNS_DIR / "unet_best.pt"),
                                      map_location="cpu"))
     model.eval()

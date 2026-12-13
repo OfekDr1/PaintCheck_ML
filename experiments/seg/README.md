@@ -6,6 +6,14 @@ Small, plain-torch kit that learns to predict the "paint" mask from a
 All commands are run from `experiments/seg/` with the repo venv python
 (`../../.venv/bin/python`, or an activated venv).
 
+Prerequisites (one-time): install the segmentation library into a local folder
+and put it on the path for both train and predict:
+
+```bash
+pip install --target ../seg/smp_libs segmentation-models-pytorch
+PYTHONPATH=$PWD/smp_libs python train_seg.py    # same prefix for predict
+```
+
 ## 1. Export labels (once)
 
 ```bash
@@ -26,8 +34,9 @@ came from.
 ## 2. Correct the masks by hand
 
 Open `<stem>_paintmask.png` in any paint editor (GIMP, Krita, Photopea) and
-fix it with a plain brush: **white = paint** (graffiti/tags you want removed),
-**black = not paint**. Keep `<stem>_overlay.png` open next to it as the
+fix it with a plain brush: **white = paint (markings you confirm are paint)**,
+**black = everything else (cars, curbs, asphalt, noise the auto-detector got
+wrong)**. Keep `<stem>_overlay.png` open next to it as the
 reference of what the auto-detector did.
 
 Save the result as `<stem>_paintmask_corrected.png` **in the same folder**.
@@ -39,7 +48,7 @@ Do not overwrite the original `_paintmask.png`.
 python build_dataset.py
 ```
 
-Cuts 256x256 crops (stride 256) where at least 20% of the crop is road, and
+Cuts overlapping 256×256 crops where at least 20% of the crop is road, and
 writes pairs to `dataset/train/{img,mask}/`. A deterministic 15% goes to
 `dataset/val/`. Corrected masks are used when present; otherwise the auto
 mask is used and a warning is printed.
@@ -50,8 +59,10 @@ mask is used and a warning is printed.
 python train_seg.py
 ```
 
-Tiny CPU U-Net, BCE + soft Dice, 5 epochs. Prints train/val loss and val IoU
+Tiny CPU U-Net, BCE + soft Dice, 20 epochs. Prints train/val loss and val IoU
 per epoch and keeps the best model in `runs/unet_best.pt`.
+The encoder is ResNet34 pretrained on ImageNet (it already transfers edges and
+textures); only the decoder and head are trained on our masks.
 
 ## 5. Predict on a scene
 
