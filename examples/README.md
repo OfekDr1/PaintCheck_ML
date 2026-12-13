@@ -108,3 +108,7 @@ Reading: raising the bar to p90 does cut red (junction -19.5%, boulevard -22.8%)
 ## Threshold comparison grid (69)
 
 5x3 (top 30% to top 10%) sweep of the brightness-bar cut, one cell per combination: rows = top 30% / 25% / 20% / 15% / 10% of the brightness bar, columns = scene3 / scene4 / scene5, cyan = pixels classified as paint (`69_threshold_comparison_grid.png`). Top 15% is the selected setting — it keeps scene3 recall at 93.0% versus 70.9% (top 20%) and 88.2% (top 10%) while still trimming false positives.
+
+## Segmentation model test-set photo table
+
+`seg_pred_table.html` puts the three held-out scenes (boulevard, scene5, scene6) side by side as input / corrected ground-truth overlay / model prediction overlay, plus a second table of native-resolution 600x400 crops of the busiest paint window; cell images live in `examples/seg_pred_cells/`. Held-out scores: boulevard IoU 0.293 / Dice 0.453, scene5 IoU 0.255 / Dice 0.406, scene6 IoU 0.491 / Dice 0.659 — the model finds the big bright blobs but misses thin, low-contrast markings (worst on scene5).

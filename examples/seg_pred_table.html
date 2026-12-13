@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Segmentation model vs ground truth — held-out test set</title>
+<style>body{font-family:system-ui,sans-serif;margin:2rem;background:#111;color:#eee}
+table{border-collapse:collapse;margin:1rem 0 3rem}
+caption{text-align:left;font-size:1.1rem;font-weight:600;padding:.5rem 0}
+th,td{border:1px solid #444;padding:.4rem;vertical-align:top;text-align:center}
+th{background:#1c1c1c;font-size:.95rem}
+td img,th img{display:block}
+th.scene{text-align:left;white-space:nowrap}</style>
+</head>
+<body>
+<h1>Segmentation model vs ground truth — held-out test set</h1>
+<table>
+<caption>Held-out scenes — input / ground truth (corrected) / model prediction</caption>
+<tr><th class="scene">scene</th><th>input</th><th>ground truth (corrected)</th><th>model prediction</th></tr>
+<tr><th class="scene">boulevard — IoU 0.293 / Dice 0.453</th>
+<td><img src="seg_pred_cells/boulevard__input.png" width="800" alt="boulevard input"></td>
+<td><img src="seg_pred_cells/boulevard__truth.png" width="800" alt="boulevard truth"></td>
+<td><img src="seg_pred_cells/boulevard__pred.png" width="800" alt="boulevard pred"></td>
+</tr>
+<tr><th class="scene">scene5 — IoU 0.255 / Dice 0.406</th>
+<td><img src="seg_pred_cells/scene5__input.png" width="800" alt="scene5 input"></td>
+<td><img src="seg_pred_cells/scene5__truth.png" width="800" alt="scene5 truth"></td>
+<td><img src="seg_pred_cells/scene5__pred.png" width="800" alt="scene5 pred"></td>
+</tr>
+<tr><th class="scene">scene6 — IoU 0.491 / Dice 0.659</th>
+<td><img src="seg_pred_cells/scene6__input.png" width="800" alt="scene6 input"></td>
+<td><img src="seg_pred_cells/scene6__truth.png" width="800" alt="scene6 truth"></td>
+<td><img src="seg_pred_cells/scene6__pred.png" width="800" alt="scene6 pred"></td>
+</tr>
+</table>
+<table>
+<caption>Zoom: busiest 600x400 window</caption>
+<tr><th class="scene">scene</th><th>ground truth</th><th>model prediction</th></tr>
+<tr><th class="scene">boulevard — IoU 0.293 / Dice 0.453</th>
+<td><img src="seg_pred_cells/boulevard__zoom_truth.png" width="600" alt="boulevard zoom truth"></td>
+<td><img src="seg_pred_cells/boulevard__zoom_pred.png" width="600" alt="boulevard zoom pred"></td>
+</tr>
+<tr><th class="scene">scene5 — IoU 0.255 / Dice 0.406</th>
+<td><img src="seg_pred_cells/scene5__zoom_truth.png" width="600" alt="scene5 zoom truth"></td>
+<td><img src="seg_pred_cells/scene5__zoom_pred.png" width="600" alt="scene5 zoom pred"></td>
+</tr>
+<tr><th class="scene">scene6 — IoU 0.491 / Dice 0.659</th>
+<td><img src="seg_pred_cells/scene6__zoom_truth.png" width="600" alt="scene6 zoom truth"></td>
+<td><img src="seg_pred_cells/scene6__zoom_pred.png" width="600" alt="scene6 zoom pred"></td>
+</tr>
+</table>
+</body>
+</html>
