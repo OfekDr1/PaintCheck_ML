@@ -74,3 +74,25 @@ Writes `runs/<tag>_pred_mask.png` and `runs/<tag>_pred_overlay.png`, then
 prints pixel IoU and Dice. Those numbers are only real ground truth if a
 `<stem>_paintmask_corrected.png` exists; otherwise they are reported as
 `vs AUTO mask (not human GT)`.
+
+## AI-assisted correction
+
+When a scene is too busy to fix panel-by-panel, let a vision model do the first
+pass and use the overlay only to check it:
+
+```bash
+python label_assist.py <tag>
+```
+
+It writes two sheets into `runs/`:
+
+- `runs/<tag>_suspicion.png` — every component of the auto mask tinted by the
+  heuristic's suspicion class (junk = red, check = yellow, paint = green),
+  with component ids.
+- `runs/<tag>_contact.png` — 2×-zoom crops of the 40 largest components, one
+  cell per component, so a model (or you) can judge them up close.
+
+A vision review of those two sheets sets the drop policy — which components are
+junk, which are keepers. The verdict application then writes the corrected
+mask. The junction scene keeps **both** masks so they can be compared side by
+side: the manual `_paintmask_corrected.png` and the AI `_paintmask_ai.png`.
