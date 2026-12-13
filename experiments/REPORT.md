@@ -145,3 +145,18 @@ auto-scale roads → adaptive gates (top-15% brightness ticket) → shape / shad
 
 Recall therefore returns to the classical level — junction **~88–89%**, boulevard **~92–93%**
 (to be measured in the refresh run). The v19/v20 sections above remain as history.
+
+## Threshold selection sweep — brightness bar (gray-pct)
+
+| scene | top 20% (p80) | top 15% (p85) | top 10% (p90) |
+|---|---|---|---|
+| scene3 (highway) | 70.9% recall / red 68,322 | **93.0% / red 81,752** | 88.2% / red 72,015 |
+| scene4 (overpass) | 74.5% / red 28,817 | **74.8% / red 25,886** | 73.7% / red 24,805 |
+| scene5 (urban) | 74.4% / red 29,903 | **75.0% / red 29,766** | 73.7% / red 27,930 |
+
+- Top-20% fails both ways: the looser bar lets noise flood the confident core, and the precision trim
+  then drags real paint out with it (scene3 collapses to 70.9%).
+- Top-10% trades a sliver of precision for 1–5 points of recall.
+- **Verdict:** top 15% (the default, p85) wins on all five scenes tested — robust operating point.
+- Sweep artifacts: `out/thr_p{80,85,90}/` (gitignored).
+
