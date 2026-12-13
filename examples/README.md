@@ -104,3 +104,7 @@ For context v21 reports paint/road of **15.4% / 16.3%** on these two scenes, so 
 | boulevard | 80 | 132.0 | 17.45 | 91.3 | 46.8 | 35,348 |
 
 Reading: raising the bar to p90 does cut red (junction -19.5%, boulevard -22.8%) but at a heavy recall cost (-9.9pt / -22.8pt) — it buys precision by dropping real paint. Lowering to p80 is strictly worse on both scenes: red rises past final21 while recall still falls short of it. p85 stays the operating point.
+
+## Threshold comparison grid (69)
+
+3x3 sweep of the brightness-bar cut, one cell per combination: rows = top 20% / 15% / 10% of the brightness bar, columns = scene3 / scene4 / scene5, cyan = pixels classified as paint (`69_threshold_comparison_grid.png`). Top 15% is the selected setting — it keeps scene3 recall at 93.0% versus 70.9% (top 20%) and 88.2% (top 10%) while still trimming false positives.
