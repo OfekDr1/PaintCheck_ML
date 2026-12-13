@@ -112,3 +112,9 @@ Reading: raising the bar to p90 does cut red (junction -19.5%, boulevard -22.8%)
 ## Segmentation model test-set photo table
 
 `seg_pred_table.html` puts the three held-out scenes (boulevard, scene5, scene6) side by side as input / corrected ground-truth overlay / model prediction overlay, plus a second table of native-resolution 600x400 crops of the busiest paint window; cell images live in `examples/seg_pred_cells/`. Held-out scores: boulevard IoU 0.293 / Dice 0.453, scene5 IoU 0.255 / Dice 0.406, scene6 IoU 0.491 / Dice 0.659 — the model finds the big bright blobs but misses thin, low-contrast markings (worst on scene5).
+
+## Segmentation model test-set photo table (32-scene training)
+
+`seg_test32_table.html` puts all 6 held-out scenes (scene4, scene5, scene9, scene15, scene26, scene27) side by side as input / corrected ground-truth overlay / model prediction overlay, plus a second table of native-resolution 600x400 crops of the busiest corrected-paint window; cell images live in `examples/seg_test32_cells/`.
+Table file: `examples/seg_test32_table.html` (30 cell images: 3 full-width views + 2 zooms per scene).
+Held-out scores: avg IoU 0.4417 / Dice 0.5916 — best scene4 (0.7189 / 0.8365), worst scene5 (0.1322 / 0.2335), where thin low-contrast markings are missed.
