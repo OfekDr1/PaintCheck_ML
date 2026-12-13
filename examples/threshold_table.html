@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paint classification vs brightness-bar threshold</title>
+</head>
+<body>
+<h1>Paint classification vs brightness-bar threshold</h1>
+<p>Same focus window per scene; each cell is the paint overlay cropped at that window.
+Threshold label is the top share of the brightness bar kept as paint (top 30% = permissive, top 10% = strict).</p>
+<table border="1" cellspacing="0" cellpadding="6">
+  <thead>
+    <tr>
+      <th>Threshold</th>
+      <th>scene3</th>
+      <th>scene4</th>
+      <th>scene5</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th scope="row">top 30% (p70)</th>
+      <td><img src="threshold_cells/p70_scene3.png" width="600" alt="scene3 p70"></td>
+      <td><img src="threshold_cells/p70_scene4.png" width="600" alt="scene4 p70"></td>
+      <td><img src="threshold_cells/p70_scene5.png" width="600" alt="scene5 p70"></td>
+    </tr>
+    <tr>
+      <th scope="row">top 25% (p75)</th>
+      <td><img src="threshold_cells/p75_scene3.png" width="600" alt="scene3 p75"></td>
+      <td><img src="threshold_cells/p75_scene4.png" width="600" alt="scene4 p75"></td>
+      <td><img src="threshold_cells/p75_scene5.png" width="600" alt="scene5 p75"></td>
+    </tr>
+    <tr>
+      <th scope="row">top 20% (p80)</th>
+      <td><img src="threshold_cells/p80_scene3.png" width="600" alt="scene3 p80"></td>
+      <td><img src="threshold_cells/p80_scene4.png" width="600" alt="scene4 p80"></td>
+      <td><img src="threshold_cells/p80_scene5.png" width="600" alt="scene5 p80"></td>
+    </tr>
+    <tr>
+      <th scope="row">top 15% (p85)</th>
+      <td><img src="threshold_cells/p85_scene3.png" width="600" alt="scene3 p85"></td>
+      <td><img src="threshold_cells/p85_scene4.png" width="600" alt="scene4 p85"></td>
+      <td><img src="threshold_cells/p85_scene5.png" width="600" alt="scene5 p85"></td>
+    </tr>
+    <tr>
+      <th scope="row">top 10% (p90)</th>
+      <td><img src="threshold_cells/p90_scene3.png" width="600" alt="scene3 p90"></td>
+      <td><img src="threshold_cells/p90_scene4.png" width="600" alt="scene4 p90"></td>
+      <td><img src="threshold_cells/p90_scene5.png" width="600" alt="scene5 p90"></td>
+    </tr>
+  </tbody>
+</table>
+</body>
+</html>
