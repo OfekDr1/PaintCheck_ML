@@ -25,6 +25,12 @@ TAGS = {
     "scene3": "screenshot-2026-12-11_13-32-25-brave-origin",
     "scene4": "screenshot-2026-12-11_13-33-03-brave-origin",
     "scene5": "screenshot-2026-12-11_13-33-21-brave-origin",
+    "scene6": "screenshot-2026-12-13_15-29-12-brave-origin",
+    "scene7": "screenshot-2026-12-13_15-29-22-brave-origin",
+    "scene8": "screenshot-2026-12-13_15-29-50-brave-origin",
+    "scene9": "screenshot-2026-12-13_15-30-03-brave-origin",
+    "scene10": "screenshot-2026-12-13_15-30-27-brave-origin",
+    "scene11": "screenshot-2026-12-13_15-30-39-brave-origin",
 }
 DEFAULT_TAG = "boulevard"
 

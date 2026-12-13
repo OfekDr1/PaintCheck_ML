@@ -4,88 +4,122 @@ Run after you corrected the masks (see README.md):
 
     python build_dataset.py
 
-The corrected human mask "<stem>_paintmask_corrected.png" wins when it exists.
-Otherwise the auto paintmask is used and a warning is printed.
+Every annotation subfolder that holds a corrected human mask
+"<stem>_paintmask_corrected.png" is one scene. Scenes are split by IMAGE, not by
+crop: the first few shuffled tags go to validation, the rest to training. So a
+train crop and a val crop never come from the same photo.
 Result: dataset/train/{img,mask}/ and dataset/val/{img,mask}/.
 """
 
-import random
 import shutil
 from pathlib import Path
 
 import cv2
+import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ANN_DIR = HERE / "annotations"
 DATA_DIR = HERE / "dataset"
 
-CROP = 256          # square crop size in pixels
-STRIDE = 128        # step between crops (128 = 50% overlap)
-MIN_ROAD_FRAC = 0.2  # skip crops that are mostly not road
-VAL_FRAC = 0.15      # share of pairs moved to the validation split
-SEED = 42            # so the split is the same on every run
+CROP = 256               # square crop size in pixels
+TRAIN_PER_IMG = 48       # crops cut from each training image
+VAL_PER_IMG = 16         # crops cut from each validation image
+PAINT_CENTER_FRAC = 0.5  # share of crops centred on a painted pixel
+N_VAL_IMAGES = 3         # whole images (not crops) held out for validation
+SEED = 42                # so the split and the crops are the same every run
+CORRECTED_SUFFIX = "_paintmask_corrected.png"
 
 
-def load_mask(folder, stem):
-    """Corrected mask if the human made one, else the auto mask."""
-    corrected = folder / (stem + "_paintmask_corrected.png")
-    if corrected.exists():
-        return cv2.imread(str(corrected), cv2.IMREAD_GRAYSCALE), "corrected"
-    auto = folder / (stem + "_paintmask.png")
-    return cv2.imread(str(auto), cv2.IMREAD_GRAYSCALE), "auto"
+def find_scenes():
+    """All (tag, stem, folder) that have a corrected mask, sorted by tag."""
+    scenes = []
+    for tag_dir in sorted(p for p in ANN_DIR.iterdir() if p.is_dir()):
+        for mask_path in sorted(tag_dir.glob("*" + CORRECTED_SUFFIX)):
+            stem = mask_path.name[: -len(CORRECTED_SUFFIX)]
+            scenes.append((tag_dir.name, stem, tag_dir))
+    return scenes
+
+
+def load_scene(tag_dir, stem):
+    """roads-only colour image, road mask and corrected paint mask."""
+    roads = cv2.imread(str(tag_dir / (stem + "_roads_only.png")))
+    roadmask = cv2.imread(str(tag_dir / (stem + "_roadmask.png")),
+                          cv2.IMREAD_GRAYSCALE)
+    paint = cv2.imread(str(tag_dir / (stem + CORRECTED_SUFFIX)),
+                       cv2.IMREAD_GRAYSCALE)
+    return roads, roadmask, paint
+
+
+def cut_crops(tag, stem, tag_dir, split, n, rng):
+    """Write n random 256x256 crops of one image; return how many were written."""
+    roads, roadmask, paint = load_scene(tag_dir, stem)
+    if roads is None or roadmask is None or paint is None:
+        print("WARNING: missing files for", tag, stem)
+        return 0
+
+    img_dir = DATA_DIR / split / "img"
+    mask_dir = DATA_DIR / split / "mask"
+    height, width = roads.shape[:2]
+    half = CROP // 2
+    paint_ys, paint_xs = np.nonzero(paint > 127)
+    road_ys, road_xs = np.nonzero(roadmask > 127)
+
+    for idx in range(n):
+        # Half the crops are pulled towards paint so paint is not rare.
+        if rng.random() < PAINT_CENTER_FRAC and len(paint_ys) > 0:
+            pick = rng.integers(len(paint_ys))
+            cy, cx = paint_ys[pick], paint_xs[pick]
+        elif len(road_ys) > 0:
+            pick = rng.integers(len(road_ys))
+            cy, cx = road_ys[pick], road_xs[pick]
+        else:
+            cy, cx = rng.integers(height), rng.integers(width)
+
+        # Keep the whole window inside the image.
+        row = min(max(int(cy) - half, 0), height - CROP)
+        col = min(max(int(cx) - half, 0), width - CROP)
+        sl = (slice(row, row + CROP), slice(col, col + CROP))
+
+        name = f"{tag}__{idx:02d}.png"
+        cv2.imwrite(str(img_dir / name), roads[sl])
+        # Store the mask as clean 0/255 grayscale.
+        cv2.imwrite(str(mask_dir / name), (paint[sl] > 127).astype("uint8") * 255)
+    return n
 
 
 def main():
-    img_dir = DATA_DIR / "train" / "img"
-    mask_dir = DATA_DIR / "train" / "mask"
-    img_dir.mkdir(parents=True, exist_ok=True)
-    mask_dir.mkdir(parents=True, exist_ok=True)
+    scenes = find_scenes()
+    if not scenes:
+        print(f"no *{CORRECTED_SUFFIX} found under {ANN_DIR}")
+        return
 
-    pairs = []  # list of (img_path, mask_path) written under dataset/train
+    # Image-level split: shuffle the sorted tags, first N_VAL_IMAGES -> val.
+    tags = sorted({tag for tag, _, _ in scenes})
+    rng = np.random.default_rng(SEED)
+    shuffled = list(tags)
+    rng.shuffle(shuffled)
+    val_tags = set(shuffled[:N_VAL_IMAGES])
+    train_tags = [t for t in tags if t not in val_tags]
+    print(f"val images: {', '.join(t for t in tags if t in val_tags)} | "
+          f"train images: {', '.join(train_tags)}")
 
-    for tag_dir in sorted(p for p in ANN_DIR.iterdir() if p.is_dir()):
-        tag = tag_dir.name
-        kept = 0
-        for roads_path in sorted(tag_dir.glob("*_roads_only.png")):
-            stem = roads_path.name[: -len("_roads_only.png")]
-            roads = cv2.imread(str(roads_path))
-            roadmask = cv2.imread(str(tag_dir / (stem + "_roadmask.png")),
-                                  cv2.IMREAD_GRAYSCALE)
-            paintmask, source = load_mask(tag_dir, stem)
-            if roads is None or roadmask is None or paintmask is None:
-                print("WARNING: missing files for", tag, stem)
-                continue
-            if source == "auto":
-                print("WARNING: using uncorrected auto mask for", tag)
+    # Fresh output folders (these are generated files, not source).
+    for split in ["train", "val"]:
+        if (DATA_DIR / split).exists():
+            shutil.rmtree(DATA_DIR / split)
+        (DATA_DIR / split / "img").mkdir(parents=True)
+        (DATA_DIR / split / "mask").mkdir(parents=True)
 
-            height, width = roads.shape[:2]
-            for row in range(0, height - CROP + 1, STRIDE):
-                for col in range(0, width - CROP + 1, STRIDE):
-                    sl = (slice(row, row + CROP), slice(col, col + CROP))
-                    if (roadmask[sl] > 127).mean() < MIN_ROAD_FRAC:
-                        continue
+    totals = {"train": 0, "val": 0}
+    for tag, stem, tag_dir in scenes:
+        split = "val" if tag in val_tags else "train"
+        n = VAL_PER_IMG if split == "val" else TRAIN_PER_IMG
+        kept = cut_crops(tag, stem, tag_dir, split, n, rng)
+        totals[split] += kept
+        print(f"{tag} ({split}): {kept} crops")
 
-                    name = f"{tag}__r{row}c{col}.png"
-                    cv2.imwrite(str(img_dir / name), roads[sl])
-                    # Store the mask as clean 0/255 grayscale.
-                    binary = (paintmask[sl] > 127).astype("uint8") * 255
-                    cv2.imwrite(str(mask_dir / name), binary)
-                    pairs.append(name)
-                    kept += 1
-        print(f"{tag}: {kept} crops")
-
-    # Deterministic shuffle, then move the tail of the list to val.
-    random.Random(SEED).shuffle(pairs)
-    n_val = int(len(pairs) * VAL_FRAC)
-    (DATA_DIR / "val" / "img").mkdir(parents=True, exist_ok=True)
-    (DATA_DIR / "val" / "mask").mkdir(parents=True, exist_ok=True)
-    for name in pairs[len(pairs) - n_val:]:
-        for folder in ["img", "mask"]:
-            shutil.move(str(DATA_DIR / "train" / folder / name),
-                        str(DATA_DIR / "val" / folder / name))
-
-    print(f"total pairs: {len(pairs)}  "
-          f"train: {len(pairs) - n_val}  val: {n_val}")
+    print(f"total crops: {totals['train'] + totals['val']}  "
+          f"train: {totals['train']}  val: {totals['val']}")
 
 
 if __name__ == "__main__":

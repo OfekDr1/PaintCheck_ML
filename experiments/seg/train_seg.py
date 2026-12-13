@@ -3,7 +3,7 @@
     python train_seg.py
 
 Reads dataset/train and dataset/val (made by build_dataset.py), trains for a
-few epochs on the CPU and saves the best model to runs/unet_best.pt.
+few epochs on the CPU or GPU and saves the best model to runs/unet_best.pt.
 """
 
 from pathlib import Path
@@ -19,9 +19,9 @@ DATA_DIR = HERE / "dataset"
 RUNS_DIR = HERE / "runs"
 
 BATCH_SIZE = 8
-EPOCHS = 20
-LR = 1e-3
-DEVICE = "cpu"
+EPOCHS = 30
+LR = 1e-4
+DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # ImageNet statistics: the encoder was pretrained with them.
 IMG_MEAN = [0.485, 0.456, 0.406]
@@ -83,6 +83,7 @@ def evaluate(model, loader):
     model.eval()
     total_loss, inter, union = 0.0, 0.0, 0.0
     for img, mask in loader:
+        img, mask = img.to(DEVICE), mask.to(DEVICE)
         pred = model(img)
         total_loss += compute_loss(pred, mask).item() * len(img)
         pred_bin = torch.sigmoid(pred) > 0.5
@@ -94,6 +95,7 @@ def evaluate(model, loader):
 
 def main():
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
+    print(f"device: {DEVICE}")
 
     train_set = PairDataset(DATA_DIR / "train" / "img",
                             DATA_DIR / "train" / "mask")
