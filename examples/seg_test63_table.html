@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Segmentation model — 63-scene training, 12 held out</title>
+</head>
+<body>
+<h1>Segmentation model — 63-scene training, 12 held out</h1>
+<p>12 held-out scenes. Avg IoU 0.4907 / Dice 0.6457. Left: input, middle: corrected ground-truth overlay, right: model prediction overlay.</p>
+<table border="1">
+<tr><th>scene</th><th>input</th><th>ground truth</th><th>prediction</th></tr>
+<tr><th>scene13 — IoU 0.4290 / Dice 0.6004</th>
+<td><img src="seg_test63_cells/scene13__input.png" width="700" alt="scene13 input"></td>
+<td><img src="seg_test63_cells/scene13__truth.png" width="700" alt="scene13 truth"></td>
+<td><img src="seg_test63_cells/scene13__pred.png" width="700" alt="scene13 pred"></td>
+</tr>
+<tr><th>scene15 — IoU 0.3509 / Dice 0.5195</th>
+<td><img src="seg_test63_cells/scene15__input.png" width="700" alt="scene15 input"></td>
+<td><img src="seg_test63_cells/scene15__truth.png" width="700" alt="scene15 truth"></td>
+<td><img src="seg_test63_cells/scene15__pred.png" width="700" alt="scene15 pred"></td>
+</tr>
+<tr><th>scene25 — IoU 0.4441 / Dice 0.6150</th>
+<td><img src="seg_test63_cells/scene25__input.png" width="700" alt="scene25 input"></td>
+<td><img src="seg_test63_cells/scene25__truth.png" width="700" alt="scene25 truth"></td>
+<td><img src="seg_test63_cells/scene25__pred.png" width="700" alt="scene25 pred"></td>
+</tr>
+<tr><th>scene26 — IoU 0.3087 / Dice 0.4717</th>
+<td><img src="seg_test63_cells/scene26__input.png" width="700" alt="scene26 input"></td>
+<td><img src="seg_test63_cells/scene26__truth.png" width="700" alt="scene26 truth"></td>
+<td><img src="seg_test63_cells/scene26__pred.png" width="700" alt="scene26 pred"></td>
+</tr>
+<tr><th>scene31 — IoU 0.3761 / Dice 0.5466</th>
+<td><img src="seg_test63_cells/scene31__input.png" width="700" alt="scene31 input"></td>
+<td><img src="seg_test63_cells/scene31__truth.png" width="700" alt="scene31 truth"></td>
+<td><img src="seg_test63_cells/scene31__pred.png" width="700" alt="scene31 pred"></td>
+</tr>
+<tr><th>scene34 — IoU 0.5592 / Dice 0.7173</th>
+<td><img src="seg_test63_cells/scene34__input.png" width="700" alt="scene34 input"></td>
+<td><img src="seg_test63_cells/scene34__truth.png" width="700" alt="scene34 truth"></td>
+<td><img src="seg_test63_cells/scene34__pred.png" width="700" alt="scene34 pred"></td>
+</tr>
+<tr><th>scene35 — IoU 0.7345 / Dice 0.8469</th>
+<td><img src="seg_test63_cells/scene35__input.png" width="700" alt="scene35 input"></td>
+<td><img src="seg_test63_cells/scene35__truth.png" width="700" alt="scene35 truth"></td>
+<td><img src="seg_test63_cells/scene35__pred.png" width="700" alt="scene35 pred"></td>
+</tr>
+<tr><th>scene43 — IoU 0.4383 / Dice 0.6095</th>
+<td><img src="seg_test63_cells/scene43__input.png" width="700" alt="scene43 input"></td>
+<td><img src="seg_test63_cells/scene43__truth.png" width="700" alt="scene43 truth"></td>
+<td><img src="seg_test63_cells/scene43__pred.png" width="700" alt="scene43 pred"></td>
+</tr>
+<tr><th>scene46 — IoU 0.4206 / Dice 0.5921</th>
+<td><img src="seg_test63_cells/scene46__input.png" width="700" alt="scene46 input"></td>
+<td><img src="seg_test63_cells/scene46__truth.png" width="700" alt="scene46 truth"></td>
+<td><img src="seg_test63_cells/scene46__pred.png" width="700" alt="scene46 pred"></td>
+</tr>
+<tr><th>scene56 — IoU 0.6811 / Dice 0.8103</th>
+<td><img src="seg_test63_cells/scene56__input.png" width="700" alt="scene56 input"></td>
+<td><img src="seg_test63_cells/scene56__truth.png" width="700" alt="scene56 truth"></td>
+<td><img src="seg_test63_cells/scene56__pred.png" width="700" alt="scene56 pred"></td>
+</tr>
+<tr><th>scene57 — IoU 0.7631 / Dice 0.8656</th>
+<td><img src="seg_test63_cells/scene57__input.png" width="700" alt="scene57 input"></td>
+<td><img src="seg_test63_cells/scene57__truth.png" width="700" alt="scene57 truth"></td>
+<td><img src="seg_test63_cells/scene57__pred.png" width="700" alt="scene57 pred"></td>
+</tr>
+<tr><th>scene9 — IoU 0.3828 / Dice 0.5536</th>
+<td><img src="seg_test63_cells/scene9__input.png" width="700" alt="scene9 input"></td>
+<td><img src="seg_test63_cells/scene9__truth.png" width="700" alt="scene9 truth"></td>
+<td><img src="seg_test63_cells/scene9__pred.png" width="700" alt="scene9 pred"></td>
+</tr>
+</table>
+<h2>Zoom: busiest 600x400 window</h2>
+<table border="1">
+<tr><th>scene</th><th>ground truth</th><th>prediction</th></tr>
+<tr><th>scene13 — IoU 0.4290 / Dice 0.6004</th>
+<td><img src="seg_test63_cells/scene13__zoom_truth.png" width="600" alt="scene13 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene13__zoom_pred.png" width="600" alt="scene13 zoom_pred"></td>
+</tr>
+<tr><th>scene15 — IoU 0.3509 / Dice 0.5195</th>
+<td><img src="seg_test63_cells/scene15__zoom_truth.png" width="600" alt="scene15 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene15__zoom_pred.png" width="600" alt="scene15 zoom_pred"></td>
+</tr>
+<tr><th>scene25 — IoU 0.4441 / Dice 0.6150</th>
+<td><img src="seg_test63_cells/scene25__zoom_truth.png" width="600" alt="scene25 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene25__zoom_pred.png" width="600" alt="scene25 zoom_pred"></td>
+</tr>
+<tr><th>scene26 — IoU 0.3087 / Dice 0.4717</th>
+<td><img src="seg_test63_cells/scene26__zoom_truth.png" width="600" alt="scene26 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene26__zoom_pred.png" width="600" alt="scene26 zoom_pred"></td>
+</tr>
+<tr><th>scene31 — IoU 0.3761 / Dice 0.5466</th>
+<td><img src="seg_test63_cells/scene31__zoom_truth.png" width="600" alt="scene31 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene31__zoom_pred.png" width="600" alt="scene31 zoom_pred"></td>
+</tr>
+<tr><th>scene34 — IoU 0.5592 / Dice 0.7173</th>
+<td><img src="seg_test63_cells/scene34__zoom_truth.png" width="600" alt="scene34 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene34__zoom_pred.png" width="600" alt="scene34 zoom_pred"></td>
+</tr>
+<tr><th>scene35 — IoU 0.7345 / Dice 0.8469</th>
+<td><img src="seg_test63_cells/scene35__zoom_truth.png" width="600" alt="scene35 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene35__zoom_pred.png" width="600" alt="scene35 zoom_pred"></td>
+</tr>
+<tr><th>scene43 — IoU 0.4383 / Dice 0.6095</th>
+<td><img src="seg_test63_cells/scene43__zoom_truth.png" width="600" alt="scene43 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene43__zoom_pred.png" width="600" alt="scene43 zoom_pred"></td>
+</tr>
+<tr><th>scene46 — IoU 0.4206 / Dice 0.5921</th>
+<td><img src="seg_test63_cells/scene46__zoom_truth.png" width="600" alt="scene46 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene46__zoom_pred.png" width="600" alt="scene46 zoom_pred"></td>
+</tr>
+<tr><th>scene56 — IoU 0.6811 / Dice 0.8103</th>
+<td><img src="seg_test63_cells/scene56__zoom_truth.png" width="600" alt="scene56 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene56__zoom_pred.png" width="600" alt="scene56 zoom_pred"></td>
+</tr>
+<tr><th>scene57 — IoU 0.7631 / Dice 0.8656</th>
+<td><img src="seg_test63_cells/scene57__zoom_truth.png" width="600" alt="scene57 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene57__zoom_pred.png" width="600" alt="scene57 zoom_pred"></td>
+</tr>
+<tr><th>scene9 — IoU 0.3828 / Dice 0.5536</th>
+<td><img src="seg_test63_cells/scene9__zoom_truth.png" width="600" alt="scene9 zoom_truth"></td>
+<td><img src="seg_test63_cells/scene9__zoom_pred.png" width="600" alt="scene9 zoom_pred"></td>
+</tr>
+</table>
+</body>
+</html>
