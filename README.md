@@ -5,14 +5,15 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
 ## Pipeline
 
 ```
-┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
-│  Satellite   │     │   Road       │     │   Paint      │     │  Condition   │
-│  / Close-up  │───▶│  Extraction  │───▶│  Detection   │───▶│  Assessment   │
-│  Image       │     │              │     │              │     │              │
-└─────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
-      input        GeoDeep ONNX       brightness gates      wear-ladder
-                   + auto-scale        + shape/shadow        synthetic data
-                   + cleanup           + AI correction       + % estimation
+  ┌─────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+  │         │       │             │       │             │       │             │
+  │  Input  ├──────▶│    Road     ├──────▶│    Paint    ├──────▶│  Condition  │
+  │         │       │ Extraction  │       │ Detection   │       │ Assessment  │
+  │         │       │             │       │             │       │             │
+  └─────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+                      GeoDeep ONNX        brightness gates      wear ladder
+                      + auto-scale        + shape/shadow/AI     + % remaining
+                      + cleanup           + LaMa inpainting
 ```
 
 ## How it works
