@@ -25,7 +25,7 @@ CROP = 256               # square crop size in pixels
 TRAIN_PER_IMG = 40       # crops cut from each training image
 VAL_PER_IMG = 16         # crops cut from each validation image
 PAINT_CENTER_FRAC = 0.5  # share of crops centred on a painted pixel
-N_VAL_IMAGES = 9         # whole images (not crops) held out for validation
+N_VAL_IMAGES = 12         # whole images (not crops) held out for validation
 SEED = 42                # so the split and the crops are the same every run
 CORRECTED_SUFFIX = "_paintmask_corrected.png"
 
