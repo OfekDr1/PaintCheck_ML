@@ -60,3 +60,9 @@ Held-out scores: avg IoU 0.5292 / Dice 0.6826 — best scene38 (0.8004 / 0.8892)
 `seg_test63_table.html` puts all 12 held-out scenes (scene9, scene13, scene15, scene25, scene26, scene31, scene34, scene35, scene43, scene46, scene56, scene57) side by side as input / corrected ground-truth overlay / model prediction overlay, plus a second table of native-resolution 600x400 crops of the busiest corrected-paint window; cell images live in `examples/seg_test63_cells/`.
 Table file: `examples/seg_test63_table.html` (60 cell images: 3 full-width views + 2 zooms per scene).
 Held-out scores: avg IoU 0.4907 / Dice 0.6457 — best scene57 (0.7631 / 0.8656), worst scene26 (0.3087 / 0.4717).
+
+## Closeup-only model test results (31 scenes)
+
+`seg_closeup_table.html` puts all 6 held-out closeup scenes (scene40, scene49, scene56, scene58, scene59, scene63) side by side as input / corrected ground-truth overlay / model prediction overlay, plus a second table of native-resolution 600x400 crops of the busiest corrected-paint window; cell images live in `examples/seg_closeup_cells/`.
+Table file: `examples/seg_closeup_table.html` (30 cell images: 3 full-width views + 2 zooms per scene).
+Held-out scores: avg IoU 0.7073 / Dice 0.8265 — best scene49 (0.7803 / 0.8766), worst scene40 (0.6101 / 0.7578).
