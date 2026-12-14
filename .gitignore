@@ -2,3 +2,6 @@
 __pycache__/
 experiments/out/
 lama_libs/
+experiments/seg/dataset/
+experiments/seg/runs/
+experiments/seg/smp_libs/

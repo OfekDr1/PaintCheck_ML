@@ -1,30 +1,85 @@
-# PaintCheck
+# PaintCheck ML
 
-Turns a satellite image into a roads-only image (everything that is not a road is blacked out) plus a matching binary road mask.
+Pipeline for extracting road paint condition from satellite and close-up imagery.
 
-Road extraction model: [UAV4GEO GeoDeep "roads"](https://huggingface.co/datasets/UAV4GEO/GeoDeep-Models) - an ONNX semantic segmentation model trained on Google Earth satellite imagery.
+## Pipeline
 
-## Run
+```
+┌─────────────┐     ┌──────────────┐     ┌──────────────┐     ┌──────────────┐
+│  Satellite   │     │   Road       │     │   Paint      │     │  Condition   │
+│  / Close-up  │───▶│  Extraction  │───▶│  Detection   │───▶│  Assessment   │
+│  Image       │     │              │     │              │     │              │
+└─────────────┘     └──────────────┘     └──────────────┘     └──────────────┘
+      input        GeoDeep ONNX       brightness gates      wear-ladder
+                   + auto-scale        + shape/shadow        synthetic data
+                   + cleanup           + AI correction       + % estimation
+```
 
-    python road_geodeep.py <satellite_image> [output_dir]
+## How it works
 
-Writes `<name>_roads_only.png` and `<name>_roadmask.png` to the output directory (default `output`).
+### Stage 1 — Road Extraction
+- GeoDeep ONNX segmentation model finds road pixels
+- Auto-scale selection: tries 4 zoom levels, picks the one producing the cleanest mask
+- Resolution-proportional cleanup (vegetation gate, bright-surface gate, morphology, hole fill)
 
-See `examples/` for labeled example outputs.
+### Stage 2 — Paint Detection
+- Adaptive brightness gates: top 15% brightest road pixels as candidates
+- Local contrast (top-hat): paint is thin and bright against asphalt
+- Saturation gate: paint is white/gray, not colored
+- Vehicle rejection: cars cast dark shadow rings; flat paint doesn't
+- Curb/edge rejection: bright bands hugging the mask boundary
+- LaMa inpainting: removes detected paint, reconstructs clean asphalt
 
-## Paint extraction (classical baseline)
+### Stage 3 — AI Correction
+- Vision agent reviews every detected component
+- Removes provably-not-paint (shadow-ringed vehicles, tiny specks)
+- Recovers missed paint (bright thin structures the gates overlooked)
 
-Detects road paint (lane markings) by brightness/top-hat contrast within the road area and inpaints it away. Usage:
+### Stage 4 — Segmentation Model (in training)
+- U-Net with pretrained ResNet34 encoder (ImageNet)
+- Trains on AI-corrected ground-truth masks
+- 31 closeup scenes, 80/20 split
+- Current: val IoU 0.75, test avg IoU 0.71
 
-    python paint_remove.py <satellite_image>
+### Stage 5 — Condition Assessment (wear ladder)
+- LaMa-inpainted clean base + model's predicted paint mask
+- 5 levels: 0% / 25% / 50% / 75% / 100% paint
+- Exact pixel labels — the model learns to output "how much paint remains"
 
-This runs road extraction first, then writes six sibling files next to the input:
+## Repo structure
 
-- `_roadmask.png` - binary road mask
-- `_roads_only.png` - non-road pixels blacked out
-- `_paintmask.png` - detected paint mask
-- `_paint_overlay.png` - detected paint drawn over the input
-- `_paint_only.png` - detected paint on black
-- `_no_paint.png` - inpainted paint-free base image
+```
+PaintCheck_ML/
+├── road_geodeep.py              # GeoDeep ONNX road model
+├── requirements.txt
+├── experiments/
+│   ├── road_auto2.py            # road extraction pipeline
+│   ├── paint_final.py           # paint detection + inpainting pipeline
+│   ├── eval_paint.py            # scoring tool
+│   ├── REPORT.md                # full experimental history
+│   └── seg/
+│       ├── build_dataset.py     # image-level split, paint-preferring crops
+│       ├── train_seg.py         # U-Net trainer (GPU, smp)
+│       ├── predict_paint.py     # full-image inference
+│       ├── label_assist.py      # AI correction tool
+│       ├── annotations/         # 31 closeup scenes with corrected masks
+│       └── wear_ladder/         # 5-level synthetic wear data
+└── examples/                    # comparison evidence + HTML tables
+```
 
-This is a fixed-threshold baseline (see `examples/` files 10-23, where the same gates fail to transfer between scenes); it is meant to be replaced by a synthetic-trained model.
+## Quick start
+
+```bash
+# Install
+pip install -r requirements.txt
+
+# Road + paint extraction
+cd experiments
+python paint_final.py <image> <outdir>
+
+# Train the segmentation model
+cd seg
+python build_dataset.py
+python train_seg.py
+python predict_paint.py <tag>
+```
