@@ -1,49 +1,13 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>ConvNeXt Paint Grading — Test Set</title></head><body>
-<h1>ConvNeXt Paint Grading — Held-out Test Scenes</h1>
-<p>Each cell: true paint level vs model prediction (0-100 scale). Lower MAE = better.</p>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>ConvNeXt Paint Grading — Held-out Test Scenes with Images</title></head><body>
+<h1>ConvNeXt Paint Grading — Held-out Test Scenes with Images</h1>
+<p>Each cell shows the wear-ladder image, model prediction (0-100 scale), and true paint level. Lower MAE = better. Predicted color: green = error &lt; 5, yellow = error &lt; 15, red = error &ge; 15.</p>
 <table border="1" cellspacing="0" cellpadding="8">
 <tr><th>Scene</th><th>0%</th><th>25%</th><th>50%</th><th>75%</th><th>100%</th><th>Scene MAE</th></tr>
-<tr><td><b>scene39</b></td>
-<td style="background:#ffcdd2">22.6<br><small>true: 0%</small></td>
-<td style="background:#c8e6c9">24.9<br><small>true: 25%</small></td>
-<td style="background:#fff9c4">38.0<br><small>true: 50%</small></td>
-<td style="background:#ffcdd2">52.6<br><small>true: 75%</small></td>
-<td style="background:#c8e6c9">99.9<br><small>true: 100%</small></td>
-<td><b>11.4</b></td></tr>
-<tr><td><b>scene43</b></td>
-<td style="background:#c8e6c9">1.4<br><small>true: 0%</small></td>
-<td style="background:#c8e6c9">25.6<br><small>true: 25%</small></td>
-<td style="background:#fff9c4">43.0<br><small>true: 50%</small></td>
-<td style="background:#ffcdd2">57.1<br><small>true: 75%</small></td>
-<td style="background:#c8e6c9">97.8<br><small>true: 100%</small></td>
-<td><b>5.8</b></td></tr>
-<tr><td><b>scene47</b></td>
-<td style="background:#fff9c4">12.7<br><small>true: 0%</small></td>
-<td style="background:#fff9c4">32.7<br><small>true: 25%</small></td>
-<td style="background:#fff9c4">57.5<br><small>true: 50%</small></td>
-<td style="background:#c8e6c9">70.5<br><small>true: 75%</small></td>
-<td style="background:#c8e6c9">99.9<br><small>true: 100%</small></td>
-<td><b>6.5</b></td></tr>
-<tr><td><b>scene52</b></td>
-<td style="background:#c8e6c9">0.0<br><small>true: 0%</small></td>
-<td style="background:#c8e6c9">23.5<br><small>true: 25%</small></td>
-<td style="background:#fff9c4">55.4<br><small>true: 50%</small></td>
-<td style="background:#fff9c4">80.0<br><small>true: 75%</small></td>
-<td style="background:#c8e6c9">99.7<br><small>true: 100%</small></td>
-<td><b>2.4</b></td></tr>
-<tr><td><b>scene57</b></td>
-<td style="background:#c8e6c9">0.0<br><small>true: 0%</small></td>
-<td style="background:#c8e6c9">25.3<br><small>true: 25%</small></td>
-<td style="background:#c8e6c9">50.6<br><small>true: 50%</small></td>
-<td style="background:#fff9c4">69.3<br><small>true: 75%</small></td>
-<td style="background:#c8e6c9">99.8<br><small>true: 100%</small></td>
-<td><b>1.4</b></td></tr>
-<tr><td><b>scene60</b></td>
-<td style="background:#c8e6c9">0.1<br><small>true: 0%</small></td>
-<td style="background:#ffcdd2">3.6<br><small>true: 25%</small></td>
-<td style="background:#ffcdd2">30.2<br><small>true: 50%</small></td>
-<td style="background:#ffcdd2">48.9<br><small>true: 75%</small></td>
-<td style="background:#c8e6c9">99.6<br><small>true: 100%</small></td>
-<td><b>13.6</b></td></tr>
-<tr><td colspan="6"><b>Average MAE</b></td><td><b>6.9</b></td></tr>
+<tr><td><b>scene39</b></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene39__pct000.png" width="400"><br><b style="color:#c62828">predicted: 22.6</b><br><small>true: 0%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene39__pct025.png" width="400"><br><b style="color:#2e7d32">predicted: 24.9</b><br><small>true: 25%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene39__pct050.png" width="400"><br><b style="color:#f9a825">predicted: 38.0</b><br><small>true: 50%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene39__pct075.png" width="400"><br><b style="color:#c62828">predicted: 52.6</b><br><small>true: 75%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene39__pct100.png" width="400"><br><b style="color:#2e7d32">predicted: 99.9</b><br><small>true: 100%</small></td><td style="text-align:center"><b>11.4</b></td></tr>
+<tr><td><b>scene43</b></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene43__pct000.png" width="400"><br><b style="color:#2e7d32">predicted: 1.4</b><br><small>true: 0%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene43__pct025.png" width="400"><br><b style="color:#2e7d32">predicted: 25.6</b><br><small>true: 25%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene43__pct050.png" width="400"><br><b style="color:#f9a825">predicted: 43.0</b><br><small>true: 50%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene43__pct075.png" width="400"><br><b style="color:#c62828">predicted: 57.1</b><br><small>true: 75%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene43__pct100.png" width="400"><br><b style="color:#2e7d32">predicted: 97.8</b><br><small>true: 100%</small></td><td style="text-align:center"><b>5.8</b></td></tr>
+<tr><td><b>scene47</b></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene47__pct000.png" width="400"><br><b style="color:#f9a825">predicted: 12.7</b><br><small>true: 0%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene47__pct025.png" width="400"><br><b style="color:#f9a825">predicted: 32.7</b><br><small>true: 25%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene47__pct050.png" width="400"><br><b style="color:#f9a825">predicted: 57.5</b><br><small>true: 50%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene47__pct075.png" width="400"><br><b style="color:#2e7d32">predicted: 70.5</b><br><small>true: 75%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene47__pct100.png" width="400"><br><b style="color:#2e7d32">predicted: 99.9</b><br><small>true: 100%</small></td><td style="text-align:center"><b>6.5</b></td></tr>
+<tr><td><b>scene52</b></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene52__pct000.png" width="400"><br><b style="color:#2e7d32">predicted: 0.0</b><br><small>true: 0%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene52__pct025.png" width="400"><br><b style="color:#2e7d32">predicted: 23.5</b><br><small>true: 25%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene52__pct050.png" width="400"><br><b style="color:#f9a825">predicted: 55.4</b><br><small>true: 50%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene52__pct075.png" width="400"><br><b style="color:#f9a825">predicted: 80.0</b><br><small>true: 75%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene52__pct100.png" width="400"><br><b style="color:#2e7d32">predicted: 99.7</b><br><small>true: 100%</small></td><td style="text-align:center"><b>2.4</b></td></tr>
+<tr><td><b>scene57</b></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene57__pct000.png" width="400"><br><b style="color:#2e7d32">predicted: 0.0</b><br><small>true: 0%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene57__pct025.png" width="400"><br><b style="color:#2e7d32">predicted: 25.3</b><br><small>true: 25%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene57__pct050.png" width="400"><br><b style="color:#2e7d32">predicted: 50.6</b><br><small>true: 50%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene57__pct075.png" width="400"><br><b style="color:#f9a825">predicted: 69.3</b><br><small>true: 75%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene57__pct100.png" width="400"><br><b style="color:#2e7d32">predicted: 99.8</b><br><small>true: 100%</small></td><td style="text-align:center"><b>1.4</b></td></tr>
+<tr><td><b>scene60</b></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene60__pct000.png" width="400"><br><b style="color:#2e7d32">predicted: 0.1</b><br><small>true: 0%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene60__pct025.png" width="400"><br><b style="color:#c62828">predicted: 3.6</b><br><small>true: 25%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene60__pct050.png" width="400"><br><b style="color:#c62828">predicted: 30.2</b><br><small>true: 50%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene60__pct075.png" width="400"><br><b style="color:#c62828">predicted: 48.9</b><br><small>true: 75%</small></td><td style="text-align:center;vertical-align:top"><img src="convnext_cells/scene60__pct100.png" width="400"><br><b style="color:#2e7d32">predicted: 99.6</b><br><small>true: 100%</small></td><td style="text-align:center"><b>13.6</b></td></tr>
+<tr><td colspan="6"><b>Average MAE</b></td><td style="text-align:center"><b>6.9</b></td></tr>
 </table></body></html>
