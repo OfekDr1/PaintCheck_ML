@@ -4,16 +4,26 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
 
 ## Pipeline
 
+### Training (how the models were built)
+
 ```
-  ┌─────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-  │         │       │             │       │             │       │             │
-  │  Input  ├──────▶│    Road     ├──────▶│    Paint    ├──────▶│  Condition  │
-  │         │       │ Extraction  │       │ Detection   │       │ Assessment  │
-  │         │       │             │       │             │       │             │
-  └─────────┘       └─────────────┘       └─────────────┘       └─────────────┘
-                      GeoDeep ONNX        U-Net ResNet34        wear ladder
-                      + auto-scale        + LaMa inpainting     + % remaining
-                      + cleanup
+  ┌──────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
+  │          │       │             │       │             │       │             │       │             │
+  │ Satellite├─────▶│   GeoDeep   ├─────▶│    U-Net    ├─────▶│    Wear     ├─────▶│  ConvNeXt   │
+  │  Image   │       │    Road     │       │    Paint    │       │   Ladder    │       │   Training   │
+  │          │       │ Extraction  │       │ Detection   │       │   0→100%   │       │             │
+  └──────────┘       └─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+```
+
+### End product (inference)
+
+```
+  ┌──────────┐       ┌─────────────┐       ┌─────────────┐
+  │          │       │             │       │             │
+  │ Satellite├─────▶│   GeoDeep   ├─────▶│  ConvNeXt   │
+  │  Image   │       │    Road     │       │    Grade    │
+  │          │       │ Extraction  │       │   0 → 100   │
+  └──────────┘       └─────────────┘       └─────────────┘
 ```
 
 ## How it works
@@ -41,10 +51,8 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
 - 31 closeup scenes, 80/20 split
 - Current: val IoU 0.75, test avg IoU 0.71
 
-### Stage 5 — Condition Assessment (wear ladder)
-- LaMa-inpainted clean base + model's predicted paint mask
-- 5 levels: 0% / 25% / 50% / 75% / 100% paint
-- Exact pixel labels — the model learns to output "how much paint remains"
+### Stage 5 — Paint Grading Model (ConvNeXt)
+- ConvNeXt trained on the wear-ladder data (0-100% paint levels); at inference it takes the road-extracted image and outputs a paint condition score
 
 ## Repo structure
 
@@ -95,3 +103,11 @@ python train_seg.py --resume      # continues from your trained weights (gentle 
 ```
 
 Use `--resume` to build on what the model already knows — don't retrain from scratch unless you want a fresh start.
+
+## Model weights
+
+Trained checkpoints are not committed (they exceed GitHub's file size limit):
+- `experiments/seg/runs/unet_best.pt` — U-Net paint detector (~98 MB)
+- `checkpoints/vision.pt` — ConvNeXt paint grader (~107 MB)
+
+Retrain locally: `python train_seg.py` (U-Net) or `python scripts/train_vision.py` (ConvNeXt).

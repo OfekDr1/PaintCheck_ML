@@ -4,5 +4,6 @@ experiments/out/
 lama_libs/
 experiments/seg/dataset/
 experiments/seg/runs/*
-!experiments/seg/runs/unet_best.pt
+experiments/seg/runs/unet_best.pt
 experiments/seg/smp_libs/
+checkpoints/
