@@ -117,3 +117,23 @@ Trained checkpoints are not committed (they exceed GitHub's file size limit):
 - `checkpoints/vision.pt` — ConvNeXt paint grader (~107 MB)
 
 Retrain locally: `cd pipeline/seg && python train_seg.py` (U-Net) or `cd pipeline && python train_vision.py` (ConvNeXt).
+
+## Evaluation Metrics
+
+### ConvNeXt Paint Grading Model (6 held-out test scenes)
+
+- MAE: 6.85 points
+- RMSE: 10.73 points
+- Spearman ρ: 0.956
+- MAE per wear band:
+  - 0-20: 6.1
+  - 20-40: 5.3
+  - 40-60: 8.7
+  - 60-80: 13.6
+  - 80-100: 0.5
+- Decision accuracy (threshold 50): 86.7%
+
+### U-Net Paint Detection Model (6 held-out test scenes)
+
+- Avg IoU: 0.707
+- Avg Recall: 0.797
