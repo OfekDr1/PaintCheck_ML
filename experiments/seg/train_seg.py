@@ -6,6 +6,7 @@ Reads dataset/train and dataset/val (made by build_dataset.py), trains for a
 few epochs on the CPU or GPU and saves the best model to runs/unet_best.pt.
 """
 
+import argparse
 from pathlib import Path
 
 import cv2
@@ -94,6 +95,17 @@ def evaluate(model, loader):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--resume", action="store_true",
+                        help="load runs/unet_best.pt instead of ImageNet")
+    parser.add_argument("--lr", type=float, default=None,
+                        help="learning rate (default 1e-4, or 1e-5 with --resume)")
+    args = parser.parse_args()
+    if args.lr is not None:
+        lr = args.lr
+    else:
+        lr = 1e-5 if args.resume else LR
+
     RUNS_DIR.mkdir(parents=True, exist_ok=True)
     print(f"device: {DEVICE}")
 
@@ -112,10 +124,19 @@ def main():
 
     import segmentation_models_pytorch as smp
 
-    # pretrained on ImageNet; our labels only teach which features are paint
-    model = smp.Unet(encoder_name="resnet34", encoder_weights="imagenet",
-                     in_channels=3, classes=1).to(DEVICE)
-    optimizer = torch.optim.Adam(model.parameters(), lr=LR)
+    if args.resume:
+        model = smp.Unet(encoder_name="resnet34", encoder_weights=None,
+                         in_channels=3, classes=1).to(DEVICE)
+        model.load_state_dict(torch.load(str(RUNS_DIR / "unet_best.pt"),
+                                         map_location=DEVICE))
+        print("resumed from runs/unet_best.pt")
+        print(f"fine-tuning from checkpoint (lr={lr:.1e})")
+    else:
+        # pretrained on ImageNet; our labels only teach which features are paint
+        model = smp.Unet(encoder_name="resnet34", encoder_weights="imagenet",
+                         in_channels=3, classes=1).to(DEVICE)
+        print(f"training from ImageNet (fresh) (lr={lr:.1e})")
+    optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
     best_iou, best_epoch, epochs_run = -1.0, 0, 0
     for epoch in range(1, EPOCHS + 1):
