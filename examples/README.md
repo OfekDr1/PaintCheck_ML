@@ -9,8 +9,8 @@
 
 These are the two source scenes used by every example below. Road and paint stages are run with:
 
-    .venv/bin/python experiments/road_auto2.py <image> <outdir>
-    .venv/bin/python experiments/paint_final.py <image> <outdir>
+    .venv/bin/python pipeline/road_auto2.py <image> <outdir>
+    .venv/bin/python pipeline/paint_pipeline.py <image> <outdir>
 
 ## v21 pipeline results (24-35)
 

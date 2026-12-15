@@ -1,1 +1,0 @@
-"""PaintCheck ML package."""
