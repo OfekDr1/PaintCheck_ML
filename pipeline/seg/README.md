@@ -3,7 +3,7 @@
 Small, plain-torch kit that learns to predict the "paint" mask from a
 `roads_only` image. Only `cv2`, `numpy` and `torch` are used.
 
-All commands are run from `experiments/seg/` with the repo venv python
+All commands are run from `pipeline/seg/` with the repo venv python
 (`../../.venv/bin/python`, or an activated venv).
 
 Prerequisites (one-time): install the segmentation library into a local folder
@@ -21,7 +21,7 @@ python prep_labels.py
 ```
 
 For each scene tag this copies the freshest pipeline outputs from
-`experiments/out/` into `seg/annotations/<tag>/`:
+`pipeline/out/` into `seg/annotations/<tag>/`:
 
 - `<stem>_roads_only.png`  – model input
 - `<stem>_paintmask.png`   – auto-detected paint mask (the starting label)

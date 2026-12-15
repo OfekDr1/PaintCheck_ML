@@ -33,7 +33,7 @@ Usage
     scores = model.predict(chips_bgr, masks_uint8)   # (N,) float64 in [0, 100]
 
 ``load`` is a classmethod on :class:`PaintVisionModel`; a module-level
-:func:`load` alias is provided for convenience. ``predict_tile.py`` calls
+:func:`load` alias is provided for convenience. Inference scripts call
 ``PaintVisionModel.load(checkpoint).predict(chips, masks, device=...)``.
 """
 

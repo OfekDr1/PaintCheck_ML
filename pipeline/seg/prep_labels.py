@@ -1,6 +1,6 @@
 """Export one editable "paint" mask per scene into seg/annotations/<tag>/.
 
-Run this once (from experiments/seg/):
+Run this once (from pipeline/seg/):
 
     python prep_labels.py
 
@@ -16,9 +16,9 @@ import cv2
 import numpy as np
 
 # Paths are all relative to this script so the kit works from anywhere.
-HERE = Path(__file__).resolve().parent          # .../experiments/seg
+HERE = Path(__file__).resolve().parent          # .../pipeline/seg
 REPO = HERE.parent.parent                       # repo root
-PIPE_OUT = REPO / "experiments" / "out"         # where the pipeline writes results
+PIPE_OUT = REPO / "pipeline" / "out"         # where the pipeline writes results
 ANN_DIR = HERE / "annotations"                  # where our labels are collected
 
 # tag -> input scene image (paths relative to the repo root)

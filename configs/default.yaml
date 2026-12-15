@@ -1,5 +1,5 @@
 # PaintCheck_ML - inference-only configuration.
-# Loaded via src/config.py; nothing here is used for training.
+# Loaded via removed legacy config module; nothing here is used for training.
 
 seed: 42
 

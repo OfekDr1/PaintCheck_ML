@@ -3,8 +3,8 @@
 
 Dataset layout::
 
-    experiments/seg/wear_ladder/<scene>/<stem>_pct<PCT:03d>.png
-    experiments/seg/annotations/<scene>/<stem>_roadmask.png
+    pipeline/seg/wear_ladder/<scene>/<stem>_pct<PCT:03d>.png
+    pipeline/seg/annotations/<scene>/<stem>_roadmask.png
 
 Every paint level (000/025/050/075/100) of every scene is one training pair;
 the label is the percentage (0-100).  Scenes are split train/val 80/20 with a
@@ -40,8 +40,8 @@ from src.models.vision_regressor import (  # noqa: E402
     describe_device,
 )
 
-WEAR_DIR = REPO_ROOT / "experiments" / "seg" / "wear_ladder"
-ANN_DIR = REPO_ROOT / "experiments" / "seg" / "annotations"
+WEAR_DIR = REPO_ROOT / "pipeline" / "seg" / "wear_ladder"
+ANN_DIR = REPO_ROOT / "pipeline" / "seg" / "annotations"
 CHECKPOINT_PATH = REPO_ROOT / "checkpoints" / "vision.pt"
 IMG_SIZE = 224
 PCT_VALUES = (0, 25, 50, 75, 100)

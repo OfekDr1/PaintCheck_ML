@@ -1,6 +1,6 @@
 """Judge every component of an auto paint mask for one scene.
 
-Run from experiments/seg/:
+Run from pipeline/seg/:
 
     python label_assist.py [tag]
 
@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-HERE = Path(__file__).resolve().parent      # .../experiments/seg
+HERE = Path(__file__).resolve().parent      # .../pipeline/seg
 RUNS = HERE / "runs"
 
 TAGS = {

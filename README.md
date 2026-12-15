@@ -58,21 +58,31 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
 
 ```
 PaintCheck_ML/
-├── road_geodeep.py              # GeoDeep ONNX road model
+├── README.md
 ├── requirements.txt
-├── experiments/
-│   ├── road_auto2.py            # road extraction pipeline
-│   ├── paint_final.py           # paint detection + inpainting pipeline
-│   ├── eval_paint.py            # scoring tool
+├── road_geodeep.py              # GeoDeep ONNX road model
+├── src/
+│   ├── __init__.py
+│   └── models/
+│       ├── __init__.py
+│       └── vision_regressor.py  # PaintVisionModel (ConvNeXt grader)
+├── scripts/
+│   └── train_vision.py          # ConvNeXt trainer
+├── pipeline/
+│   ├── road_auto2.py            # road extraction
+│   ├── paint_pipeline.py        # road extraction + U-Net paint + LaMa inpaint
 │   ├── REPORT.md                # full experimental history
 │   └── seg/
+│       ├── prep_labels.py       # export editable masks
 │       ├── build_dataset.py     # image-level split, paint-preferring crops
-│       ├── train_seg.py         # U-Net trainer (GPU, smp)
+│       ├── train_seg.py         # U-Net trainer (GPU/CPU, smp)
 │       ├── predict_paint.py     # full-image inference
 │       ├── label_assist.py      # AI correction tool
 │       ├── annotations/         # 31 closeup scenes with corrected masks
 │       └── wear_ladder/         # 5-level synthetic wear data
-└── examples/                    # comparison evidence + HTML tables
+├── examples/                    # comparison evidence + HTML tables
+├── configs/
+└── Presentation/
 ```
 
 ## Quick start
@@ -82,7 +92,7 @@ PaintCheck_ML/
 pip install -r requirements.txt
 
 # Road + paint extraction
-cd experiments
+cd pipeline
 python paint_pipeline.py <image> <outdir>
 
 # Train the segmentation model
@@ -94,10 +104,10 @@ python predict_paint.py <tag>
 
 ## Fine-tuning on new photos
 
-Drop new road photos into `experiments/seg/annotations/` as new scene folders, then:
+Drop new road photos into `pipeline/seg/annotations/` as new scene folders, then:
 
 ```bash
-cd experiments/seg
+cd pipeline/seg
 python build_dataset.py          # picks up all corrected masks
 python train_seg.py --resume      # continues from your trained weights (gentle lr)
 ```
@@ -107,7 +117,7 @@ Use `--resume` to build on what the model already knows — don't retrain from s
 ## Model weights
 
 Trained checkpoints are not committed (they exceed GitHub's file size limit):
-- `experiments/seg/runs/unet_best.pt` — U-Net paint detector (~98 MB)
+- `pipeline/seg/runs/unet_best.pt` — U-Net paint detector (~98 MB)
 - `checkpoints/vision.pt` — ConvNeXt paint grader (~107 MB)
 
 Retrain locally: `python train_seg.py` (U-Net) or `python scripts/train_vision.py` (ConvNeXt).
