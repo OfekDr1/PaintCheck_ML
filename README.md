@@ -75,7 +75,7 @@ pip install -r requirements.txt
 
 # Road + paint extraction
 cd experiments
-python paint_final.py <image> <outdir>
+python paint_pipeline.py <image> <outdir>
 
 # Train the segmentation model
 cd seg
@@ -83,3 +83,15 @@ python build_dataset.py
 python train_seg.py
 python predict_paint.py <tag>
 ```
+
+## Fine-tuning on new photos
+
+Drop new road photos into `experiments/seg/annotations/` as new scene folders, then:
+
+```bash
+cd experiments/seg
+python build_dataset.py          # picks up all corrected masks
+python train_seg.py --resume      # continues from your trained weights (gentle lr)
+```
+
+Use `--resume` to build on what the model already knows — don't retrain from scratch unless you want a fresh start.
