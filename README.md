@@ -7,23 +7,23 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
 ### Training (how the models were built)
 
 ```
-  ┌──────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐       ┌─────────────┐
-  │          │       │             │       │             │       │             │       │             │
+  ┌──────────┐      ┌─────────────┐      ┌─────────────┐      ┌─────────────┐      ┌─────────────┐
+  │          │      │             │      │             │      │             │      │             │
   │ Satellite├─────▶│   GeoDeep   ├─────▶│    U-Net    ├─────▶│    Wear     ├─────▶│  ConvNeXt   │
-  │  Image   │       │    Road     │       │    Paint    │       │   Ladder    │       │   Training   │
-  │          │       │ Extraction  │       │ Detection   │       │   0→100%   │       │             │
-  └──────────┘       └─────────────┘       └─────────────┘       └─────────────┘       └─────────────┘
+  │  Image   │      │    Road     │      │    Paint    │      │   Ladder    │      │  Training   │
+  │          │      │ Extraction  │      │ Detection   │      │   0→100%    │      │             │
+  └──────────┘      └─────────────┘      └─────────────┘      └─────────────┘      └─────────────┘
 ```
 
 ### End product (inference)
 
 ```
-  ┌──────────┐       ┌─────────────┐       ┌─────────────┐
-  │          │       │             │       │             │
+  ┌──────────┐      ┌─────────────┐      ┌─────────────┐
+  │          │      │             │      │             │
   │ Satellite├─────▶│   GeoDeep   ├─────▶│  ConvNeXt   │
-  │  Image   │       │    Road     │       │    Grade    │
-  │          │       │ Extraction  │       │   0 → 100   │
-  └──────────┘       └─────────────┘       └─────────────┘
+  │  Image   │      │    Road     │      │    Grade    │
+  │          │      │ Extraction  │      │   0 → 100   │
+  └──────────┘      └─────────────┘      └─────────────┘
 ```
 
 ## How it works
