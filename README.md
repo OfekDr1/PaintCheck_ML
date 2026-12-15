@@ -11,9 +11,9 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
   │         │       │ Extraction  │       │ Detection   │       │ Assessment  │
   │         │       │             │       │             │       │             │
   └─────────┘       └─────────────┘       └─────────────┘       └─────────────┘
-                      GeoDeep ONNX        brightness gates      wear ladder
-                      + auto-scale        + shape/shadow/AI     + % remaining
-                      + cleanup           + LaMa inpainting
+                      GeoDeep ONNX        U-Net ResNet34        wear ladder
+                      + auto-scale        + LaMa inpainting     + % remaining
+                      + cleanup
 ```
 
 ## How it works
@@ -24,13 +24,11 @@ Pipeline for extracting road paint condition from satellite and close-up imagery
 - Resolution-proportional cleanup (vegetation gate, bright-surface gate, morphology, hole fill)
 
 ### Stage 2 — Paint Detection
-- Adaptive brightness gates: top 15% brightest road pixels as candidates
-- Local contrast (top-hat): paint is thin and bright against asphalt
-- Saturation gate: paint is white/gray, not colored
-- Vehicle rejection: cars cast dark shadow rings; flat paint doesn't
-- Curb/edge rejection: bright bands hugging the mask boundary
-- **Segmentation model:** U-Net (smp) with pretrained ResNet34 encoder (ImageNet) — trained on 31 closeup scenes, val IoU 0.75, test avg IoU 0.71
+- **Segmentation model:** U-Net (smp) with pretrained ResNet34 encoder (ImageNet) — the primary paint detector
+- Trained on 31 closeup scenes with AI-corrected ground-truth masks, val IoU 0.75, test avg IoU 0.71
 - **LaMa inpainting model:** removes detected paint and reconstructs the asphalt underneath — iterative (up to 3 residual passes) until no paint-like pixels remain
+
+> Note: during development, classical brightness gates (top-15% threshold + shape/shadow filters) were used as a temporary bootstrap to generate training labels for the segmentation model. The trained model has since replaced this approach.
 
 ### Stage 3 — AI Correction
 - Vision agent reviews every detected component
