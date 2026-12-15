@@ -47,19 +47,17 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
 
-from src.config import cfg_get, load_config, repo_root, set_global_seed  # noqa: E402
-from src.models.vision_regressor import (  # noqa: E402
+from vision_regressor import (  # noqa: E402
     DEFAULT_IMG_SIZE,
     DEFAULT_MODEL_NAME,
     PaintVisionModel,
     describe_device,
 )
-from src.road_extraction.geodeep import extract_roads, load_session  # noqa: E402
 
 #: Longest chip side (source pixels) before the final square resize.
 MAX_CHIP_LONG_PX = 512
@@ -85,11 +83,6 @@ def _parse_args(argv=None) -> argparse.Namespace:
     )
     parser.add_argument("image", help="input tile (BGR image readable by cv2.imread)")
     parser.add_argument(
-        "--config",
-        default="configs/default.yaml",
-        help="config YAML (default: configs/default.yaml)",
-    )
-    parser.add_argument(
         "--checkpoint",
         default="checkpoints/vision.pt",
         help="fine-tuned vision checkpoint (default: checkpoints/vision.pt)",
@@ -103,7 +96,7 @@ def _parse_args(argv=None) -> argparse.Namespace:
         "--scale",
         type=float,
         default=None,
-        help="GeoDeep upscale factor (default: predict.geodeep_scale from config)",
+        help="GeoDeep upscale factor (default: 1.25)",
     )
     parser.add_argument(
         "--device",
@@ -115,17 +108,14 @@ def _parse_args(argv=None) -> argparse.Namespace:
         "--min-stretch-px",
         type=int,
         default=None,
-        help="minimum road-stretch area in pixels (default: predict.min_stretch_px)",
+        help="minimum road-stretch area in pixels (default: 2000)",
     )
     return parser.parse_args(argv)
 
 
 def _resolve_checkpoint(value: str) -> Path:
-    """Resolve a checkpoint path; relative paths fall back to the repo root."""
-    path = Path(value).expanduser()
-    if not path.is_absolute() and not path.exists():
-        path = repo_root() / path
-    return path
+    """Resolve a checkpoint path relative to the current directory."""
+    return Path(value).expanduser()
 
 
 def _score_color(score: float, threshold: float) -> tuple:
@@ -312,23 +302,20 @@ def _render_overlay(tile, road_mask, stretch_infos, threshold: float, out_path: 
 def main(argv=None) -> int:
     args = _parse_args(argv)
 
-    cfg = load_config(args.config)
-    set_global_seed(int(cfg_get(cfg, "seed", 42)))
-
     min_stretch_px = int(
         args.min_stretch_px
         if args.min_stretch_px is not None
-        else cfg_get(cfg, "predict.min_stretch_px", 2000)
+        else 2000
     )
-    margin_px = float(cfg_get(cfg, "predict.margin_px", 10))
+    margin_px = 10.0
     scale = float(
         args.scale
         if args.scale is not None
-        else cfg_get(cfg, "predict.geodeep_scale", 1.25)
+        else 1.25
     )
-    threshold = float(cfg_get(cfg, "data.decision_threshold", 50.0))
-    chip_size = int(cfg_get(cfg, "vision.img_size", DEFAULT_IMG_SIZE))
-    model_name_default = str(cfg_get(cfg, "vision.model_name", DEFAULT_MODEL_NAME))
+    threshold = 50.0
+    chip_size = int(DEFAULT_IMG_SIZE)
+    model_name_default = str(DEFAULT_MODEL_NAME)
 
     tile_path = Path(args.image).expanduser().resolve()
     tile = cv2.imread(str(tile_path), cv2.IMREAD_COLOR)
@@ -352,23 +339,17 @@ def main(argv=None) -> int:
     print(f"output    : {out_dir}")
 
     # 1. GeoDeep road extraction ------------------------------------------- #
-    session = load_session()
-    t0 = time.perf_counter()
-    road_mask, geodeep_stats = extract_roads(tile, scale=scale, sess=session)
-    geodeep_seconds = time.perf_counter() - t0
-    print(
-        "[geodeep] "
-        f"coverage={geodeep_stats['coverage_pct']:.2f}% | "
-        f"road_px={geodeep_stats['road_px']} | "
-        f"scale={geodeep_stats['scale']:.2f} | "
-        f"image={geodeep_stats['image_w']}x{geodeep_stats['image_h']} | "
-        f"blobs_dropped={geodeep_stats.get('blobs_dropped', 0)} | "
-        f"color_gated={geodeep_stats.get('color_gated', 0)} | "
-        f"bright_gated={geodeep_stats.get('bright_gated', 0)} | "
-        f"holes_filled={geodeep_stats.get('holes_filled', 0)} | "
-        f"pruned={geodeep_stats.get('pruned', 0)} | "
-        f"{geodeep_seconds:.1f}s"
+    import subprocess
+
+    road_out = out_dir / "road"
+    subprocess.run(
+        [sys.executable, str(Path(__file__).parent / "road_auto2.py"), str(tile_path), str(road_out)],
+        check=True,
     )
+    road_mask = cv2.imread(str(road_out / f"{stem}_roadmask.png"), cv2.IMREAD_GRAYSCALE)
+    if road_mask is None:
+        print(f"error: could not read road mask from {road_out}", file=sys.stderr)
+        return 1
 
     if not np.any(road_mask > 0):
         print("error: GeoDeep returned an empty road mask; nothing to score", file=sys.stderr)
@@ -570,7 +551,6 @@ def main(argv=None) -> int:
         "model_name": model.model_name,
         "device": device_label,
         "fallback_used": bool(model.fallback_used),
-        "geodeep": geodeep_stats,
         "predict_config": {
             "scale": scale,
             "min_stretch_px": min_stretch_px,
@@ -592,7 +572,6 @@ def main(argv=None) -> int:
             for row in stretch_rows
         ],
         "timing_seconds": {
-            "geodeep": round(geodeep_seconds, 2),
             "predict": round(predict_seconds, 2),
         },
     }
@@ -622,7 +601,7 @@ def main(argv=None) -> int:
         f"stretches: {len(stretch_rows)} scored | needs repaint: {n_repaint} "
         f"({100.0 * n_repaint / max(1, len(stretch_rows)):.0f}%)"
     )
-    print(f"timing    : geodeep={geodeep_seconds:.1f}s | predict={predict_seconds:.1f}s")
+    print(f"timing    : predict={predict_seconds:.1f}s")
     return 0
 
 
