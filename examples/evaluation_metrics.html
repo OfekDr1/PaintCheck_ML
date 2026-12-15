@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PaintCheck ML — Evaluation Metrics</title>
+</head>
+<body style="margin:0;padding:0;background:#f4f6f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1f2937;line-height:1.5;">
+<div style="max-width:960px;margin:0 auto;padding:40px 24px 64px;">
+
+  <header style="text-align:center;margin-bottom:40px;">
+    <h1 style="margin:0 0 8px;font-size:32px;font-weight:700;color:#111827;letter-spacing:-0.5px;">PaintCheck ML — Evaluation Metrics</h1>
+    <p style="margin:0;font-size:15px;color:#6b7280;">Model performance summary for road paint grading and detection</p>
+  </header>
+
+  <!-- Paint Grading Model -->
+  <section style="background:#ffffff;border-radius:14px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:32px;">
+    <h2 style="margin:0 0 24px;font-size:22px;font-weight:600;color:#111827;border-left:4px solid #2563eb;padding-left:12px;">Paint Grading Model (ConvNeXt)</h2>
+
+    <div style="display:flex;flex-wrap:wrap;gap:16px;margin-bottom:32px;">
+      <div style="flex:1 1 180px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:18px;">
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#2563eb;">MAE</div>
+        <div style="font-size:28px;font-weight:700;color:#1e3a8a;margin:4px 0;">6.85</div>
+        <div style="font-size:13px;color:#4b5563;">Mean Absolute Error (points)</div>
+      </div>
+      <div style="flex:1 1 180px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:18px;">
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#059669;">RMSE</div>
+        <div style="font-size:28px;font-weight:700;color:#065f46;margin:4px 0;">10.73</div>
+        <div style="font-size:13px;color:#4b5563;">Root Mean Squared Error (points)</div>
+      </div>
+      <div style="flex:1 1 180px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:18px;">
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#7c3aed;">Spearman ρ</div>
+        <div style="font-size:28px;font-weight:700;color:#4c1d95;margin:4px 0;">0.956</div>
+        <div style="font-size:13px;color:#4b5563;">Rank correlation</div>
+      </div>
+      <div style="flex:1 1 180px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:18px;">
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#ea580c;">Decision Accuracy</div>
+        <div style="font-size:28px;font-weight:700;color:#9a3412;margin:4px 0;">86.7%</div>
+        <div style="font-size:13px;color:#4b5563;">Threshold 50 grading call</div>
+      </div>
+    </div>
+
+    <h3 style="margin:0 0 16px;font-size:16px;font-weight:600;color:#374151;">MAE per Wear Band</h3>
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+      <thead>
+        <tr style="background:#f9fafb;text-align:left;">
+          <th style="padding:10px 12px;border-bottom:2px solid #e5e7eb;font-weight:600;color:#374151;width:110px;">Wear Band</th>
+          <th style="padding:10px 12px;border-bottom:2px solid #e5e7eb;font-weight:600;color:#374151;width:80px;">MAE</th>
+          <th style="padding:10px 12px;border-bottom:2px solid #e5e7eb;font-weight:600;color:#374151;">Distribution</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-weight:500;">0–20</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums;">6.1</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;">
+            <div style="background:#f3f4f6;border-radius:4px;height:14px;width:100%;overflow:hidden;">
+              <div style="background:#22c55e;height:14px;width:40.67%;border-radius:4px;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-weight:500;">20–40</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums;">5.3</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;">
+            <div style="background:#f3f4f6;border-radius:4px;height:14px;width:100%;overflow:hidden;">
+              <div style="background:#22c55e;height:14px;width:35.33%;border-radius:4px;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-weight:500;">40–60</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums;">8.7</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;">
+            <div style="background:#f3f4f6;border-radius:4px;height:14px;width:100%;overflow:hidden;">
+              <div style="background:#eab308;height:14px;width:58%;border-radius:4px;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-weight:500;">60–80</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums;">13.6</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;">
+            <div style="background:#f3f4f6;border-radius:4px;height:14px;width:100%;overflow:hidden;">
+              <div style="background:#ef4444;height:14px;width:90.67%;border-radius:4px;"></div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-weight:500;">80–100</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;font-variant-numeric:tabular-nums;">0.5</td>
+          <td style="padding:12px;border-bottom:1px solid #f3f4f6;">
+            <div style="background:#f3f4f6;border-radius:4px;height:14px;width:100%;overflow:hidden;">
+              <div style="background:#22c55e;height:14px;width:3.33%;border-radius:4px;"></div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Paint Detection Model -->
+  <section style="background:#ffffff;border-radius:14px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,0.08);margin-bottom:32px;">
+    <h2 style="margin:0 0 24px;font-size:22px;font-weight:600;color:#111827;border-left:4px solid #7c3aed;padding-left:12px;">Paint Detection Model (U-Net)</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:16px;">
+      <div style="flex:1 1 220px;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:20px;">
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#7c3aed;">Avg IoU</div>
+        <div style="font-size:30px;font-weight:700;color:#4c1d95;margin:4px 0;">0.707</div>
+        <div style="font-size:13px;color:#4b5563;">Intersection over Union</div>
+      </div>
+      <div style="flex:1 1 220px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:20px;">
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;color:#059669;">Avg Recall</div>
+        <div style="font-size:30px;font-weight:700;color:#065f46;margin:4px 0;">0.797</div>
+        <div style="font-size:13px;color:#4b5563;">Paint pixel retrieval</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Findings -->
+  <section style="background:#ffffff;border-radius:14px;padding:32px;box-shadow:0 1px 3px rgba(0,0,0,0.08);">
+    <h2 style="margin:0 0 20px;font-size:22px;font-weight:600;color:#111827;border-left:4px solid #111827;padding-left:12px;">Key Findings</h2>
+    <ul style="margin:0;padding:0;list-style:none;">
+      <li style="display:flex;gap:12px;padding:14px 16px;background:#f0fdf4;border-left:4px solid #22c55e;border-radius:6px;margin-bottom:12px;font-size:15px;color:#166534;">
+        <span style="font-weight:600;">Spearman 0.956</span> — near-perfect ranking of road paint condition
+      </li>
+      <li style="display:flex;gap:12px;padding:14px 16px;background:#eff6ff;border-left:4px solid #3b82f6;border-radius:6px;margin-bottom:12px;font-size:15px;color:#1e40af;">
+        <span style="font-weight:600;">86.7% decision accuracy</span> — correct repaint call in 87% of cases
+      </li>
+      <li style="display:flex;gap:12px;padding:14px 16px;background:#fef2f2;border-left:4px solid #ef4444;border-radius:6px;font-size:15px;color:#991b1b;">
+        <span style="font-weight:600;">60–80% band is the blind spot (MAE 13.6)</span> — more training data in this range would improve it
+      </li>
+    </ul>
+  </section>
+
+</div>
+</body>
+</html>
