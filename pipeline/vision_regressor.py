@@ -27,7 +27,7 @@ Usage
 -----
 ::
 
-    from src.models.vision_regressor import PaintVisionModel
+    from vision_regressor import PaintVisionModel
 
     model = PaintVisionModel.load("checkpoints/vision.pt")
     scores = model.predict(chips_bgr, masks_uint8)   # (N,) float64 in [0, 100]

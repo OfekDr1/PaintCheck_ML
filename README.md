@@ -61,17 +61,14 @@ PaintCheck_ML/
 ├── README.md
 ├── requirements.txt
 ├── road_geodeep.py              # GeoDeep ONNX road model
-├── src/
-│   ├── __init__.py
-│   └── models/
-│       ├── __init__.py
-│       └── vision_regressor.py  # PaintVisionModel (ConvNeXt grader)
-├── scripts/
-│   └── train_vision.py          # ConvNeXt trainer
 ├── pipeline/
 │   ├── road_auto2.py            # road extraction
 │   ├── paint_pipeline.py        # road extraction + U-Net paint + LaMa inpaint
+│   ├── vision_regressor.py      # PaintVisionModel (ConvNeXt grader)
+│   ├── train_vision.py          # ConvNeXt trainer
 │   ├── REPORT.md                # full experimental history
+│   ├── configs/
+│   │   └── default.yaml
 │   └── seg/
 │       ├── prep_labels.py       # export editable masks
 │       ├── build_dataset.py     # image-level split, paint-preferring crops
@@ -81,7 +78,6 @@ PaintCheck_ML/
 │       ├── annotations/         # 31 closeup scenes with corrected masks
 │       └── wear_ladder/         # 5-level synthetic wear data
 ├── examples/                    # comparison evidence + HTML tables
-├── configs/
 └── Presentation/
 ```
 
@@ -120,4 +116,4 @@ Trained checkpoints are not committed (they exceed GitHub's file size limit):
 - `pipeline/seg/runs/unet_best.pt` — U-Net paint detector (~98 MB)
 - `checkpoints/vision.pt` — ConvNeXt paint grader (~107 MB)
 
-Retrain locally: `python train_seg.py` (U-Net) or `python scripts/train_vision.py` (ConvNeXt).
+Retrain locally: `cd pipeline/seg && python train_seg.py` (U-Net) or `cd pipeline && python train_vision.py` (ConvNeXt).

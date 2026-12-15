@@ -12,8 +12,8 @@ seeded shuffle (rng 42), so all five levels of a scene stay on one side.
 
 Usage::
 
-    python scripts/train_vision.py
-    python scripts/train_vision.py --model convnext_tiny.fb_in22k --epochs 30 \
+    python pipeline/train_vision.py
+    python pipeline/train_vision.py --model convnext_tiny.fb_in22k --epochs 30 \
         --batch 16 --lr 1e-4 --device auto
 """
 
@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
@@ -33,7 +33,7 @@ import torch  # noqa: E402
 import torch.nn as nn  # noqa: E402
 from torch.utils.data import DataLoader, Dataset  # noqa: E402
 
-from src.models.vision_regressor import (  # noqa: E402
+from vision_regressor import (  # noqa: E402
     DEFAULT_MODEL_NAME,
     PaintVisionModel,
     _resolve_device,
