@@ -75,7 +75,7 @@ pip install -r requirements.txt
 
 # Road + paint extraction
 cd experiments
-python paint_final.py <image> <outdir>
+python paint_pipeline.py <image> <outdir>
 
 # Train the segmentation model
 cd seg
